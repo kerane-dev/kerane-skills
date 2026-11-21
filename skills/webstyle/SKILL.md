@@ -160,13 +160,6 @@ Interligne : 1,2 pour les titres, 1,5 pour le texte.
 
 **Choisie par Kerane** : https://lumail.io/
 
-**Proposées (à valider par Kerane)**, SaaS reconnus pour leur design propre :
-- https://linear.app
-- https://attio.com
-- https://clerk.com
-- https://supabase.com
-- https://gitbutler.com (bento construit avec de vrais éléments)
-
 **Où chercher pour chaque projet** (l'agent y fait une recherche ciblée sur le domaine du projet et propose 3 à 5 références à Kerane) :
 - https://www.awwwards.com/websites/saas/ et les Sites of the Day récents
 - https://www.lapa.ninja/category/saas et https://www.lapa.ninja/category/bento-grid
