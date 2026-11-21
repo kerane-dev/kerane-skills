@@ -87,7 +87,14 @@ h2 { font-size: var(--text-h2); font-weight: 400; }
 h3 { font-size: var(--text-h3); font-weight: 400; }
 ```
 
-> **À valider par Kerane** : texte courant 16 px / 400, petit texte 14 px / 400, interligne titres 1,2 et texte 1,5. Ces valeurs complètent l'échelle mais n'ont pas encore été choisies par Kerane.
+Texte courant (validé par Kerane) :
+
+| Niveau | Taille | Graisse |
+|--------|--------|---------|
+| Texte | 16 px | 400 |
+| Petit texte | 14 px | 400 |
+
+Interligne : 1,2 pour les titres, 1,5 pour le texte.
 
 ---
 
@@ -125,7 +132,7 @@ h3 { font-size: var(--text-h3); font-weight: 400; }
 
 ## 6. Mise en page et détails
 
-- **Bento grid** : bienvenue, mais chaque case montre un **vrai contenu du produit** (capture, chiffre, extrait d'interface), tailles de cases décidées par l'importance du contenu.
+- **Bento grid version pro** (ce que veut Kerane) : chaque case est construite avec de **vrais éléments d'interface**, codés et vivants (vrais composants shadcn, vrais boutons, vraies listes, mini-graphiques, champs, notifications, extraits du produit), pas des images collées ni des cases icône + texte. Le résultat doit être beau **parce que** les éléments sont réels. Tailles de cases décidées par l'importance du contenu, alignements parfaits, une seule valeur d'arrondi et d'espacement dans toute la grille. À éviter : la bento générique « slop » (cases identiques avec une icône, un titre, deux lignes de texte, un dégradé).
 - **Montrer le produit** plutôt que l'illustrer : vraies captures, maquettes d'interface, extraits de code, étapes numérotées concrètes (esprit lumail.io).
 - **Arrondis** : une seule valeur de base par projet (`--radius`), déclinée de façon cohérente (boutons, champs, cartes).
 - **Ombres** : rares et douces, ou aucune. Pas d'ombres colorées, pas de glow.
@@ -149,8 +156,20 @@ h3 { font-size: var(--text-h3); font-weight: 400; }
 
 ---
 
-## 8. Ce qui reste à compléter avec Kerane
+## 8. Références
 
-- Tailles du texte courant (section 3, encadré).
-- Autres sites de référence (lumail.io pour l'instant).
-- Liste des autres éléments voulus après les bento grids.
+**Choisie par Kerane** : https://lumail.io/
+
+**Proposées (à valider par Kerane)**, SaaS reconnus pour leur design propre :
+- https://linear.app
+- https://attio.com
+- https://clerk.com
+- https://supabase.com
+- https://gitbutler.com (bento construit avec de vrais éléments)
+
+**Où chercher pour chaque projet** (l'agent y fait une recherche ciblée sur le domaine du projet et propose 3 à 5 références à Kerane) :
+- https://www.awwwards.com/websites/saas/ et les Sites of the Day récents
+- https://www.lapa.ninja/category/saas et https://www.lapa.ninja/category/bento-grid
+- https://mobbin.com pour les écrans d'application
+
+Les références servent d'inspiration pour le niveau de soin, jamais à copier une mise en page, un composant ou un texte.
