@@ -1,53 +1,156 @@
 ---
 name: webstyle
-description: Donner une direction visuelle à un site ou une app de Kerane (landing, portfolio, interface de SaaS) qui ne ressemble pas à un template ou à du design généré par IA.
+description: Design des sites et apps de Kerane (landing, SaaS, dashboard) avec shadcn/ui, ses polices Geist, DM Sans ou Outfit et ses icônes Phosphor ou Heroicons, en évitant tout look « AI slop ». Utiliser pour toute création ou refonte d'interface.
 ---
 
-# webstyle : direction design
+# webstyle : design de Kerane
 
-S'applique quand on crée ou retravaille une interface (Tailwind v4, shadcn/ui). Objectif : une personnalité, pas le look « template SaaS généré par IA ».
+Règle n°1 : **les questions d'abord**. Aucun design, aucun code d'interface avant d'avoir posé les questions du projet (section 1) et fait la recherche anti-slop (section 2).
 
-## Ce qui trahit le look IA (à éviter par défaut)
+L'identité est **hybride** :
+- une **base commune** à tous les projets (polices autorisées, échelle de titres, shadcn/ui, icônes, sources de composants, règles anti-slop) ;
+- une **identité propre à chaque projet** (police choisie parmi les trois, couleurs, ambiance, composants), décidée avec Kerane.
 
-- Dégradés violet/bleu, fonds « aurora », effets glow.
-- Petits badges partout (« ✨ New »), pastille au-dessus du titre du hero.
-- Flèches → automatiques sur chaque bouton.
-- Grilles de 3 cartes icône + titre + texte identiques.
-- Emojis en guise d'icônes.
-- Textes creux (« Boostez votre productivité », « La solution tout-en-un »).
-- Tout centré, tout de la même taille, aucune tension visuelle.
+---
 
-Un élément de cette liste reste permis s'il sert vraiment le projet : par choix, pas par réflexe.
+## 1. Questions au démarrage d'un projet
 
-## Ce qu'on cherche
+Ne poser que ce qui n'est pas déjà connu. Maximum 6 questions à la fois, courtes, avec des choix quand c'est possible.
 
-- **Une idée visuelle forte par projet** (visuel signature qui raconte quelque chose).
-- **Typographie expressive** : titres à grande échelle, contraste net titres/texte.
-- **Un seul accent de couleur** sur une base sobre.
-- **Mouvement avec intention** : hover lift, micro-animations d'entrée, marquees. Toujours `prefers-reduced-motion`.
-- Mise en page asymétrique quand ça sert le propos, espaces généreux.
-- Textes concrets : ce que fait le produit, pour qui, avec des exemples réels.
+1. **Le produit en une phrase** : il fait quoi, pour qui ?
+2. **Le ressenti** : 3 mots que l'utilisateur doit ressentir (ex. rapide, rassurant, premium).
+3. **La police** : Geist, DM Sans ou Outfit ? (proposer celle qui colle au ressenti, avec la raison en une ligne, mais **Kerane décide**)
+4. **La couleur** : une marque ou un logo existe déjà ? Sinon, une couleur en tête ?
+5. **Clair, sombre ou les deux ?**
+6. **Références pour ce projet** : des sites ou apps dont l'ambiance colle (liens ou captures).
+7. **Par où commencer** : quelle page ou section en premier (hero, pricing, dashboard…) ?
+8. **Mouvement** : aucun, discret, ou très présent ?
+9. **Contenus réels disponibles** : captures du produit, photos, chiffres, témoignages ? (le vrai contenu bat toujours l'illustration générique)
 
-## Identité de Kerane (projets perso, sauf autre marque)
+Ensuite : **résumer les réponses en 5 lignes et faire valider** avant de proposer quoi que ce soit.
 
-- Polices : **Syne** (titres), **Google Sans** (texte, interfaces). Ne pas les changer.
-- Accent : **#2E5EFF**. Neutres : #f7f7f5, #111113, #5b5b60, #dcdcda.
-- Formes très arrondies (rounded-3xl, rounded-[2rem]), ombres douces.
+---
 
-Pour un SaaS avec sa propre marque : définir palette et typo au démarrage, les poser en variables CSS (`@theme` Tailwind v4), puis s'y tenir.
+## 2. Recherche anti-slop (à chaque projet)
 
-## Interfaces de SaaS (zone connectée)
+Avant de designer, **faire une recherche web** sur ce qui est actuellement considéré comme du « AI slop » ou du « vibe-coded design » (articles, fils de designers, listes d'anti-patterns récents). Les tendances bougent : la liste ci-dessous est une base, pas une limite.
 
-- Sobre et rapide : la personnalité va dans la landing, l'app doit être efficace.
-- Composants shadcn **toujours restylés** aux tokens du projet, jamais laissés par défaut.
-- États chargement (skeletons), vide (avec action claire), erreur (avec « Réessayer ») sur chaque écran.
-- Tableaux : lisibles sur mobile (cartes empilées sous `md`).
-- Pas de stats ou graphiques ajoutés d'office dans un dashboard admin.
+Écrire en 5 à 10 lignes les signes de slop trouvés, puis **faire l'inverse**.
 
-## Méthode
+**Base connue à éviter** :
+- dégradés violet/indigo, fonds « aurora », glow et néons ;
+- dark mode avec effets lumineux par réflexe ;
+- glassmorphism partout ;
+- bento grid générique copiée-collée (bento oui, mais construit pour le contenu du projet, voir section 6) ;
+- cartes qui changent toutes de couleur sans logique, pastilles de statut partout ;
+- badge « ✨ New » au-dessus du titre, flèches → sur chaque bouton ;
+- grilles de 3 cartes icône + titre + texte identiques ;
+- emojis à la place des icônes ;
+- easing rebond ou élastique ;
+- l'autre template « sûr » : fond crème + serif éditorial en pilote automatique ;
+- textes creux (« Boostez votre productivité », « La solution tout-en-un ») ;
+- tout centré, tout de la même taille, aucune hiérarchie.
 
-1. Le projet, la cible et l'émotion voulue en une phrase.
-2. Rien de fixé : proposer **2 ou 3 directions** courtes (palette, typo, visuel signature, niveau de mouvement). « Choisis le mieux » : trancher et justifier en une ligne.
-3. Avancer **section par section** (hero d'abord).
-4. **Mobile d'abord**, puis desktop.
-5. Accessibilité : contrastes AA, focus visibles, cibles tactiles ≥ 44 px.
+---
+
+## 3. Typographie (base commune)
+
+**Une seule police par projet**, choisie parmi trois. Aucune autre police. Rien de gras ni de fantaisie.
+
+| Police | Quand |
+|--------|-------|
+| **Geist** | tech, outils dev, SaaS précis |
+| **DM Sans** | produits grand public, chaleureux et lisibles (taille optique : auto) |
+| **Outfit** | marques plus rondes et affirmées |
+
+Échelle des titres, identique pour les trois polices, **italique 0**, **graisse 400** :
+
+| Niveau | Taille | Graisse |
+|--------|--------|---------|
+| Titre 1 | 28 px | 400 |
+| Titre 2 | 22 px | 400 |
+| Titre 3 | 18 px | 400 |
+
+- **Jamais de `font-bold`, `font-semibold`, `font-extrabold`, `font-black`.** La hiérarchie vient de la taille, de l'espace et de la couleur, pas de la graisse.
+- Pas d'italique décoratif.
+- Chargement via `@fontsource-variable/geist`, `@fontsource-variable/dm-sans` ou `@fontsource-variable/outfit` (ou le paquet officiel `geist`), déclarée dans `@theme` (Tailwind v4) :
+
+```css
+@theme {
+  --font-sans: "Geist Variable", system-ui, sans-serif; /* ou DM Sans Variable, Outfit Variable */
+  --text-h1: 28px;
+  --text-h2: 22px;
+  --text-h3: 18px;
+}
+h1 { font-size: var(--text-h1); font-weight: 400; }
+h2 { font-size: var(--text-h2); font-weight: 400; }
+h3 { font-size: var(--text-h3); font-weight: 400; }
+```
+
+> **À valider par Kerane** : texte courant 16 px / 400, petit texte 14 px / 400, interligne titres 1,2 et texte 1,5. Ces valeurs complètent l'échelle mais n'ont pas encore été choisies par Kerane.
+
+---
+
+## 4. Composants (base commune)
+
+**shadcn/ui toujours.** Les composants viennent de ces sources, choisies **selon le projet** :
+
+| Source | Pour quoi |
+|--------|-----------|
+| https://ui.shadcn.com/docs/components | base de tout projet |
+| https://www.shadcn.io/blocks | blocs complets, **choisis par catégorie** (hero, pricing, features…) |
+| https://reui.io/components | composants d'application avancés |
+| https://uselayouts.com/docs/components/ | mises en page |
+| https://lightswind.com/components | composants animés |
+| https://magicui.design/docs/components | effets et animations marketing |
+| https://smoothui.dev/docs/components | micro-interactions fluides |
+| https://shadcnstudio.com/illustrations | illustrations |
+
+- Cette liste est un point de départ : **pour chaque projet, chercher aussi** d'autres sources récentes compatibles shadcn qui collent mieux au besoin, et les proposer à Kerane.
+- Installer via le CLI shadcn quand la source le propose (`pnpm dlx shadcn@latest add <url>`).
+- **Tout composant récupéré est retravaillé** : polices, échelle, couleurs, arrondis et icônes du projet. Jamais laissé dans son style d'origine.
+- Ne prendre que ce dont le projet a besoin. Pas d'effet Magic UI « parce que c'est joli ».
+
+---
+
+## 5. Icônes (base commune)
+
+- **Phosphor Icons** (`@phosphor-icons/react`) par défaut, ou **Heroicons** (`@heroicons/react`) selon le projet.
+- **Jamais `lucide-react`.** Ça fait IA.
+- Dans `components.json` : `"iconLibrary": "phosphor"` pour que le CLI shadcn génère directement les bons imports (vérifier la valeur exacte dans la doc shadcn).
+- Tout composant copié depuis une autre source : **remplacer chaque import `lucide-react`** par l'équivalent Phosphor ou Heroicons, puis désinstaller `lucide-react`.
+- Une seule librairie par projet, une seule graisse d'icône (ex. Phosphor `regular`), taille cohérente.
+
+---
+
+## 6. Mise en page et détails
+
+- **Bento grid** : bienvenue, mais chaque case montre un **vrai contenu du produit** (capture, chiffre, extrait d'interface), tailles de cases décidées par l'importance du contenu.
+- **Montrer le produit** plutôt que l'illustrer : vraies captures, maquettes d'interface, extraits de code, étapes numérotées concrètes (esprit lumail.io).
+- **Arrondis** : une seule valeur de base par projet (`--radius`), déclinée de façon cohérente (boutons, champs, cartes).
+- **Ombres** : rares et douces, ou aucune. Pas d'ombres colorées, pas de glow.
+- **Boutons** : un style principal, un secondaire, un discret. Pas de dégradé.
+- **Couleur** : neutres + un accent du projet, utilisé avec parcimonie. Contraste AA minimum.
+- **Mouvement** : niveau choisi par Kerane (question 8). Easing doux (`ease-out`), pas de rebond. Toujours `prefers-reduced-motion`.
+- **Espacement** : généreux et régulier (échelle de 4 px).
+- **Mobile d'abord**, puis desktop. Cibles tactiles ≥ 44 px.
+- **Textes** : concrets, sur le vrai produit, en français.
+
+---
+
+## 7. Méthode de travail
+
+1. Questions (section 1), résumé validé.
+2. Recherche anti-slop (section 2).
+3. Proposer **2 ou 3 directions** courtes : police, couleur, ambiance, composants et sources envisagés. **Kerane choisit.**
+4. Avancer **section par section**, en montrant chaque section avant de passer à la suivante.
+5. Après chaque section : `node ${CLAUDE_SKILL_DIR}/scripts/check-design.mjs` à la racine du projet (police interdite, graisses, lucide-react, dégradés violets, rebonds).
+6. Vérifier dans le navigateur, sur mobile en premier.
+
+---
+
+## 8. Ce qui reste à compléter avec Kerane
+
+- Tailles du texte courant (section 3, encadré).
+- Autres sites de référence (lumail.io pour l'instant).
+- Liste des autres éléments voulus après les bento grids.
