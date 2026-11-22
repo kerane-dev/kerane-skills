@@ -9,20 +9,24 @@ Pour fixer les prix : skill `tarifgabon`. Pour les règles backend : skill `conv
 
 ## Poser le module
 
-Dans un projet créé avec `lance` :
+Dans le dépôt **`<nom>-backend`** (créé avec `lance`) :
 
 ```
 node ${CLAUDE_SKILL_DIR}/scripts/add.mjs .
 ```
 
-Ajoute sans rien écraser :
+Ajoute sans rien écraser, et fonctionne avec les deux modèles de comptes (`accountId` + `requireAccount`) :
+- `convex/lib/momo-tables.ts` : tables `subscriptions`, `payments`, `paymentEvents`, **branchées automatiquement** dans `schema.ts` (`...momoTables`)
 - `convex/payments.ts` : création, statut temps réel, historique, confirmation idempotente, cron de rattrapage
-- `convex/payments/provider.ts` : interface commune + sélection par `MOMO_PROVIDER`
-- `convex/payments/providers/example.ts` : adaptateur modèle à copier
-- `convex/http.momo.ts` et `convex/crons.momo.ts` : **à fusionner** dans `http.ts` / `crons.ts` (ou à renommer s'ils n'existent pas)
-- `convex/payments.test.ts` : montant serveur, double callback, accès d'un autre utilisateur
+- `convex/payments/provider.ts` + `providers/example.ts` : interface commune et adaptateur modèle
+- `convex/http.ts` et `convex/crons.ts` (ou `*.momo.ts` à fusionner s'ils existent déjà)
+- `convex/payments.test.ts` : 8 tests (montant serveur, visiteur, autre compte, plan inconnu, numéro invalide, succès, double callback, échec)
 
-Le schéma (`payments`, `paymentEvents`, `subscriptions`) et `lib/plans.ts` viennent déjà de `lance`.
+Modèle organisations : dans `payments.create`, passer `["owner", "admin"]` à `requireAccount` si seuls eux peuvent payer, et adapter `setup()` du test (créer l'organisation d'abord).
+
+Les plans doivent exister dans `convex/lib/plans.ts` (skill `tarifgabon`) avant le premier vrai paiement.
+
+Après la pose : `pnpm check`, puis **`pnpm sync-api`** pour que le frontend voie `api.payments.*`.
 
 ## Écrire l'adaptateur de l'agrégateur
 
@@ -35,7 +39,7 @@ Le schéma (`payments`, `paymentEvents`, `subscriptions`) et `lib/plans.ts` vien
 
 ## Le flux
 
-1. `payments.create` (client) : `requireMember` owner/admin, **montant calculé par `priceFor()`**, paiement `pending`, planification de `initiate`.
+1. `payments.create` (client) : `requireAccount`, **montant calculé par `priceFor()`** depuis les plans validés, paiement `pending`, planification de `initiate`.
 2. `initiate` (action interne) : push USSD via l'agrégateur, stocke `providerRef`.
 3. L'écran s'abonne à `payments.status` : « Validez le paiement sur votre téléphone avec votre code PIN » + compte à rebours, puis succès ou échec **automatiquement** (temps réel Convex).
 4. Webhook → `fromWebhook` → `settlePayment` **idempotent** : un callback en double ne fait rien, l'abonnement est prolongé depuis la fin actuelle s'il est encore actif.
@@ -49,7 +53,8 @@ Le schéma (`payments`, `paymentEvents`, `subscriptions`) et `lib/plans.ts` vien
 - Écran d'attente avec consigne claire et compte à rebours.
 - Erreurs lisibles : délai dépassé, refusé, solde insuffisant, avec « Réessayer ».
 - Numéro payeur libre : un tiers (patron, parent) peut payer.
-- Historique (`payments.history`) dans les paramètres de l'organisation.
+- Historique (`payments.history`) dans les paramètres du compte.
+- Interface dans `<nom>-frontend/src/features/billing/` (skill `webstyle`), suivi des paiements dans `<nom>-admin` via des fonctions `convex/admin/payments.ts` protégées par `requireAdmin`.
 
 ## Renouvellement (pas de prélèvement automatique en Mobile Money)
 

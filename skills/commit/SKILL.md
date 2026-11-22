@@ -1,62 +1,66 @@
 ---
 name: commit
-description: Écrire les commits, branches et pull requests de Kerane (format Conventional Commits en français), et découper proprement un gros changement en commits.
+description: Écrire les commits, branches et pull requests des dépôts de Kerane (Conventional Commits en anglais), et découper proprement un gros changement en commits.
 ---
 
 # commit : Git propre
 
 ## Avant de commiter
 
-1. `pnpm check` doit passer (le hook pre-commit lance déjà `secu`).
-2. `git diff --staged` : relire ce qui part. Aucun `.env`, aucun fichier `.kerane`, aucun fichier de debug.
-3. Un commit = un changement logique. Un gros travail se découpe : schéma, backend, interface, tests.
+1. `pnpm check` passe dans le dépôt (le hook pre-commit lance déjà sécurité, 200 lignes et design).
+2. `git diff --staged` : aucun `.env`, aucun `.kerane`, aucun fichier de debug.
+3. Un commit = un changement logique. Un gros travail se découpe : schéma, backend, tests, interface.
+4. Fonction Convex publique modifiée : commit dans le backend, `pnpm sync-api`, puis un commit `chore(api): sync api` dans le frontend et l'admin.
 
-## Format
+## Format (en anglais)
 
 ```
-<type>(<portée>): <résumé à l'impératif, en français, minuscule, sans point>
+<type>(<scope>): <summary in imperative, lowercase, no period>
 
-<corps optionnel : pourquoi, pas comment>
+<optional body: why, not how>
 ```
 
-Types : `feat` (fonctionnalité), `fix` (correction), `refactor`, `perf`, `test`, `docs`, `style` (formatage), `chore` (outillage, dépendances), `ci`, `build`.
+Types : `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `chore`, `ci`, `build`.
+Scope : la feature (`billing`, `invoices`, `auth`, `admin`, `api`, `ui`…).
 
-Portée : le domaine (`billing`, `orgs`, `auth`, `momo`, `ui`...).
-
-Exemples :
 ```
-feat(momo): ajoute le paiement Airtel Money pour le plan Pro
-fix(orgs): refuse l'accès aux membres retirés
-refactor(billing): sépare le calcul des prix dans lib/plans
-chore(deps): met à jour convex
+feat(billing): add Airtel Money payment for Pro plan
+fix(invoices): reject access from other accounts
+refactor(plans): move price calculation to lib/plans
+test(admins): cover unverified email case
+chore(api): sync api
 ```
 
 - Résumé ≤ 72 caractères.
-- Changement cassant : `feat(api)!: ...` + ligne `BREAKING CHANGE: ...` dans le corps.
+- Changement cassant : `feat(api)!: ...` + `BREAKING CHANGE: ...` dans le corps.
 
 ## Branches
 
-- `main` = production. On ne commite pas directement dessus quand le projet a des utilisateurs.
-- Branches : `feat/<sujet>`, `fix/<sujet>`, `chore/<sujet>` en kebab-case.
+- **Au début du projet** (pas encore d'utilisateurs) : tout sur `main`.
+- **Dès que le projet a des utilisateurs** : une branche par fonctionnalité, `main` = production.
+  - `feat/<subject>`, `fix/<subject>`, `chore/<subject>` en kebab-case.
+  - Même nom de branche dans les dépôts touchés par la même fonctionnalité (backend + frontend, par exemple).
 
-## Pull request
+## Pull request (quand on travaille en branches)
 
 ```
 gh pr create --fill
 ```
 
-Description :
 ```
-## Quoi
-<ce qui change, en 1 à 3 lignes>
+## What
+<1 à 3 lignes>
 
-## Pourquoi
+## Why
 <le besoin>
 
-## Vérifié
+## Checked
 - [ ] pnpm check
-- [ ] testé sur mobile
-- [ ] migration de schéma nécessaire : oui/non
+- [ ] tested on mobile
+- [ ] schema migration needed: yes/no
+- [ ] pnpm sync-api done (if backend changed)
 ```
 
-Avant de merger : skill `review`.
+Avant de fusionner : skill `review`.
+
+> Choix par défaut, pas encore confirmés par Kerane : commits en anglais, et passage aux branches dès les premiers utilisateurs.

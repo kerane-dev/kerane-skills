@@ -1,30 +1,38 @@
 ---
 name: deploy
-description: Mettre en production un projet de Kerane (Vercel + Convex) en toute sécurité, vérifier un déploiement, ou revenir en arrière après un problème en prod.
+description: Mettre en production un SaaS de Kerane (backend Convex, frontend et admin sur Vercel) dans le bon ordre et en sécurité, vérifier un déploiement, ou revenir en arrière après un problème en prod.
 ---
 
-# deploy : mise en production
+# deploy : mise en production (3 dépôts)
 
-## 1. Contrôle avant prod (bloquant)
+## L'ordre (toujours)
 
-Depuis la racine du projet :
+1. **`<nom>-backend`** d'abord : le frontend et l'admin dépendent de ses fonctions.
+2. **`pnpm sync-api`** dans le backend, puis commit de `src/convex/api.ts` dans le frontend et l'admin.
+3. **`<nom>-frontend`** et **`<nom>-admin`**.
+
+Un changement qui ne touche qu'une interface se déploie seul. Un changement de fonction Convex **qui casse l'ancien appel** (argument renommé, fonction supprimée) : garder l'ancienne version le temps que le frontend et l'admin soient en ligne, puis la retirer.
+
+## 1. Contrôle avant prod (bloquant), dans chaque dépôt à déployer
 
 ```
 node ${CLAUDE_SKILL_DIR}/scripts/predeploy.mjs
 ```
 
-Vérifie : branche `main`, arbre Git propre et à jour, `vercel.json` qui déploie Convex, typecheck, audit secu, tests, build, `pnpm audit --prod`, variables Convex prod (auth, Mobile Money si présent).
+- **Partout** : branche `main`, arbre Git propre et à jour, `pnpm check` (typecheck, 200 lignes, sécurité, design, tests), `pnpm audit --prod`.
+- **Backend** : CI qui déploie Convex, variables Convex prod (`BETTER_AUTH_SECRET`, `SITE_URL`, `ADMIN_URL`, `SUPER_ADMIN_EMAILS`, et `MOMO_*` si paiements), plans présents si paiements actifs.
+- **Frontend / admin** : build, `src/convex/api.ts` synchronisé.
 
-S'il échoue : corriger, ne jamais forcer. `--skip-build` seulement si le build vient d'être testé.
+S'il échoue : corriger, ne jamais forcer.
 
-## 2. Changements de schéma
+## 2. Schéma Convex
 
-Si `convex/schema.ts` a changé et que la prod contient déjà des données :
-- nouveau champ : `v.optional(...)` d'abord ;
+Si `convex/schema.ts` change et que la prod contient des données :
+- nouveau champ en `v.optional(...)` d'abord ;
 - renommage ou changement de type : migration en plusieurs déploiements (ajout, recopie, suppression) ;
-- jamais supprimer une table ou un champ encore lu par l'ancien front.
+- ne jamais supprimer un champ encore lu par une interface en ligne.
 
-Convex refuse un déploiement dont le schéma ne correspond pas aux données existantes : lire l'erreur, ne pas supprimer de données pour forcer.
+Convex refuse un schéma incompatible avec les données : lire l'erreur, ne pas supprimer de données pour forcer.
 
 ## 3. Déployer
 
@@ -32,21 +40,23 @@ Convex refuse un déploiement dont le schéma ne correspond pas aux données exi
 git push
 ```
 
-Vercel lance `pnpm exec convex deploy --cmd 'pnpm run build'` : backend Convex puis front.
+- Backend : la CI GitHub lance `pnpm check` puis `pnpm exec convex deploy` (secret `CONVEX_DEPLOY_KEY`).
+- Frontend et admin : Vercel déploie à chaque push sur `main`.
 
-## 4. Vérifier après déploiement
+## 4. Vérifier
 
-- Logs du déploiement Vercel (erreurs de build ou d'exécution).
-- Dashboard Convex prod : logs des fonctions, erreurs.
+- Backend : onglet Actions GitHub (CI verte), logs du dashboard Convex prod.
+- Frontend et admin : logs du déploiement Vercel.
 - Parcours réel sur téléphone : accueil, connexion, action principale, paiement si concerné (petit montant).
-- Webhook Mobile Money : un paiement test doit apparaître dans `paymentEvents`.
+- Admin : connexion du super-admin, liste des admins.
+- Webhook Mobile Money : un paiement test apparaît dans `paymentEvents`.
 
 ## 5. En cas de problème
 
-- **Front cassé** : Vercel → Deployments → « Promote » le déploiement précédent (rollback instantané).
-- **Backend cassé** : corriger et redéployer (`git revert <commit>` puis `git push` si urgent). Un rollback du front seul peut ne pas suffire si le schéma ou les fonctions Convex ont changé.
-- Ne jamais modifier les données prod à la main sans sauvegarde : export via le dashboard Convex d'abord.
+- **Interface cassée** : Vercel → Deployments → « Promote » le déploiement précédent.
+- **Backend cassé** : `git revert <commit>` puis `git push` (la CI redéploie). Revenir en arrière sur une interface ne suffit pas si les fonctions Convex ont changé.
+- Données prod : jamais de modification à la main sans export préalable (dashboard Convex).
 
-## Première mise en prod d'un projet
+## Première mise en ligne
 
-Voir l'étape 07 du skill `lance` : clé de déploiement Convex dans Vercel, secrets dans `convex env --prod`, domaine.
+Étape 07 du skill `lance` : clé de déploiement Convex dans les secrets GitHub du backend, secrets Convex prod, variables `VITE_CONVEX_URL` / `VITE_CONVEX_SITE_URL` dans Vercel, domaines `app.` et `admin.`.

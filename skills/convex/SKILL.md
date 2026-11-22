@@ -1,11 +1,11 @@
 ---
 name: convex
-description: Écrire ou relire du code backend Convex (schéma, queries, mutations, actions, webhooks, crons, tests) selon les règles de sécurité et de performance de Kerane.
+description: Écrire ou relire le backend Convex d'un SaaS de Kerane (dépôt <nom>-backend) : schéma, queries, mutations, actions, webhooks, crons, fonctions admin, tests, synchro de l'API vers le frontend et l'admin.
 ---
 
 # convex : règles backend
 
-S'applique à tout fichier de `convex/`. Kerane débute avec Convex : expliquer en une phrase le pourquoi d'une règle la première fois qu'elle apparaît. Si une API semble avoir changé, vérifier docs.convex.dev. Pour les recettes officielles (auth, migrations, composants), les skills `get-convex/agent-skills` peuvent être installés en complément.
+S'applique au dossier `convex/` du dépôt **`<nom>-backend`**, le seul qui en contient un. Kerane débute avec Convex : expliquer en une phrase le pourquoi d'une règle la première fois qu'elle apparaît. API qui semble avoir changé : vérifier docs.convex.dev. Les skills officiels `get-convex/agent-skills` peuvent compléter (auth, migrations, composants).
 
 ## Les 3 types de fonctions
 
@@ -17,59 +17,74 @@ Lancer une action depuis une mutation : `await ctx.scheduler.runAfter(0, interna
 
 ## Sécurité (non négociable)
 
-1. **`args` avec validateurs `v.*` sur toutes les fonctions.**
-2. **Interne par défaut** : `internalQuery` / `internalMutation` / `internalAction` pour tout ce que le client n'appelle pas. Webhooks, activation d'abonnement, crons : toujours internes.
-3. **`requireUser(ctx)` ou `requireMember(ctx, orgId, roles?)` en première ligne** de chaque fonction publique (`convex/lib/auth.ts`).
-4. **Autorisation par ressource** : charger la donnée, puis `requireMember(ctx, doc.orgId)`. Ne jamais faire confiance à un `orgId`/`userId` envoyé par le client.
-5. Ne renvoyer que les champs utiles à l'écran. Jamais de secrets, de références internes de paiement, de données d'autres orgs.
-6. Montants calculés côté serveur, jamais reçus du client.
-7. Fonction publique volontairement ouverte (page publique) : `// secu-ok: public` sur la ligne de déclaration.
+1. **`args` validés avec `v.*` sur toutes les fonctions.**
+2. **Interne par défaut** : `internalQuery` / `internalMutation` / `internalAction` pour tout ce que le client n'appelle pas (webhooks, crons, activation d'abonnement).
+3. **Une garde en première ligne** de chaque fonction publique (`convex/lib/auth.ts`, `convex/lib/account.ts`) :
+   - `requireUser(ctx)` : connecté ;
+   - `requireAccount(ctx, accountId, roles?)` : la ressource appartient au compte (utilisateur ou organisation selon le projet) ;
+   - `requireAdmin(ctx)` / `requireSuperAdmin(ctx)` : fonctions de l'admin, rangées dans `convex/admin/`.
+4. **Autorisation par ressource** : charger le document, puis `requireAccount(ctx, doc.accountId)`. Ne jamais faire confiance à un id envoyé par le client.
+5. Ne renvoyer que les champs utiles à l'écran. Jamais de secrets, de références internes de paiement, de données d'un autre compte.
+6. Montants et plans calculés côté serveur (`convex/lib/plans.ts`), jamais reçus du client.
+7. Fonction publique volontairement ouverte : `// secu-ok: public` sur la ligne de déclaration, avec la raison.
 
-L'audit `pnpm secu` vérifie automatiquement une partie de ces règles.
+`pnpm secu` vérifie automatiquement une partie de ces règles.
 
 ## Schéma et index
 
 - `defineSchema` / `defineTable` dans `convex/schema.ts`.
-- **Pas de `.filter()` sur une table qui grossit** : index + `.withIndex()`.
-- Index nommés `by_<champ>` ou `by_<a>_<b>` dans l'ordre des champs.
-- `orgId` toujours indexé (souvent `by_orgId_createdAt`).
-- Montants en entiers FCFA, dates en ms.
-- Changement de schéma sur des données existantes : champ `v.optional` d'abord, migration, puis champ obligatoire.
+- Toute table métier : `accountId: v.string()` + index `by_accountId` (ou `by_accountId_createdAt`).
+- **Pas de `.filter()` sur une table qui grossit** : index + `.withIndex()`. Index nommés `by_<a>_<b>` dans l'ordre des champs.
+- Statuts en `v.union(v.literal(...))`. Montants en entiers FCFA, dates en ms.
+- Données déjà en prod : nouveau champ en `v.optional` d'abord, migration, puis obligatoire.
 
 ## Performance
 
-- Pas de `.collect()` non borné : `.paginate(paginationOpts)` avec `paginationOptsValidator`, ou `.take(n)`.
+- Pas de `.collect()` non borné : `.paginate(paginationOpts)` ou `.take(n)`.
 - Une query renvoie ce dont l'écran a besoin, pas la table.
-- Dans une action, une seule mutation interne qui fait tout plutôt que plusieurs `runMutation` d'affilée.
-- `Promise.all` pour charger plusieurs documents liés.
+- Dans une action : une seule mutation interne qui fait tout, plutôt que plusieurs `runMutation`.
+- `Promise.all` pour charger des documents liés.
 
-## HTTP, crons, fichiers
+## Organisation
 
-- `convex/http.ts` : `httpRouter()` + `httpAction`. Un webhook vérifie son secret, puis appelle une mutation interne **idempotente**.
-- `convex/crons.ts` : `cronJobs()` → fonctions internes.
+- Un fichier par feature (`invoices.ts`), fonctions admin dans `admin/invoices.ts`.
+- **200 lignes maximum par fichier** : sinon découper (`invoices/queries.ts`, `invoices/mutations.ts`, logique dans `lib/`).
+- Logique métier pure dans `convex/lib/` : testable sans Convex.
+- `convex/http.ts` : webhooks (`httpRouter` + `httpAction`), secret vérifié, mutation interne **idempotente**.
+- `convex/crons.ts` : tâches planifiées vers des fonctions internes.
 - Fichiers : `ctx.storage.generateUploadUrl()` dans une mutation, on stocke l'`Id<"_storage">`.
-
-## Code
-
-- Un fichier par domaine. Logique métier pure dans `convex/lib/` (testable sans Convex).
 - **Ne jamais modifier `convex/_generated/`.**
-- `pnpm dev` lancé pendant le dev pour voir les erreurs de schéma et de types en direct.
 
-## Tests (convex-test + Vitest)
+## Synchro vers le frontend et l'admin
 
-Modèle : `convex/orgs.test.ts`. Pour chaque domaine sensible :
-- le bon utilisateur réussit ;
-- un utilisateur d'une autre organisation est refusé ;
-- un visiteur non connecté est refusé ;
-- les cas métier critiques (limites de plan, double paiement).
+Après tout ajout, renommage ou changement d'arguments d'une fonction **publique** :
+
+```
+pnpm sync-api
+```
+
+Puis commit de `src/convex/api.ts` dans `<nom>-frontend` et `<nom>-admin`. Les fonctions internes ne sont pas exposées.
+
+## Tests (beaucoup : chaque fonction)
+
+`convex/<feature>.test.ts` avec `convex-test` + Vitest. Modèles : `admins.test.ts`, `orgs.test.ts`. Pour **chaque** fonction :
+- le cas qui marche ;
+- visiteur non connecté refusé ;
+- autre compte refusé ;
+- admin requis refusé pour un non-admin (fonctions `admin/`) ;
+- entrées invalides refusées ;
+- cas métier (limites de plan, doublons, transitions de statut, idempotence).
+
+Variables d'environnement dans un test : `vi.stubEnv("NOM", "valeur")`. Logique de `lib/` : tests unitaires directs.
 
 ## Checklist d'une fonction
 
 - [ ] `args` validés
 - [ ] publique seulement si nécessaire
-- [ ] `requireUser` / `requireMember` en tête
-- [ ] accès via index
-- [ ] liste bornée
+- [ ] garde d'accès en tête
+- [ ] accès via index, liste bornée
 - [ ] aucun champ sensible renvoyé
 - [ ] idempotente si rejouable
-- [ ] testée si elle touche à l'accès ou à l'argent
+- [ ] tests écrits et verts
+- [ ] fichier sous 200 lignes
+- [ ] `pnpm sync-api` si publique

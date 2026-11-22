@@ -7,7 +7,7 @@ description: Auditer la sécurité d'un projet de Kerane (secrets, fichiers .env
 
 ## Lancer l'audit
 
-Dans un projet créé avec `lance`, le script est déjà dans `scripts/secu.mjs` :
+Dans chacun des 3 dépôts créés avec `lance`, le script est déjà dans `scripts/secu.mjs` :
 
 ```
 pnpm secu
@@ -33,7 +33,7 @@ Sortie en erreur (code 1) s'il reste au moins une **erreur**. Les **avertissemen
 | `db-in-action` | erreur | `ctx.db` utilisé dans une action |
 | `fetch-in-query` | erreur | `fetch` dans une query ou une mutation |
 | `public-secret` | erreur | variable `VITE_*SECRET/TOKEN/PASSWORD*` exposée au navigateur |
-| `no-auth` | avert. | fonction publique sans `requireUser` / `requireMember` |
+| `no-auth` | avert. | fonction publique sans garde (`requireUser`, `requireAccount`, `requireAdmin`, `requireSuperAdmin`) |
 | `client-amount` | avert. | mutation publique qui reçoit un montant du client |
 | `filter-no-index` | avert. | `ctx.db.query(...).filter()` au lieu d'un index |
 | `xss` | avert. | `dangerouslySetInnerHTML` |
@@ -52,7 +52,9 @@ Exception justifiée : commentaire `// secu-ok: <raison>` sur la ligne concerné
 ## Ce que l'audit ne voit pas (à vérifier à la main)
 
 L'audit est statique et ne remplace pas la relecture. Vérifier aussi :
-- l'autorisation **par ressource** (un `requireMember` présent mais sur le mauvais `orgId`) ;
+- l'autorisation **par ressource** (une garde présente mais sur le mauvais `accountId`) ;
+- les fonctions `convex/admin/` sans `requireAdmin` ;
+- les droits admin qui reposeraient sur un e-mail non vérifié ;
 - les fonctions internes appelées depuis un webhook dont le secret n'est pas vérifié ;
 - les données renvoyées en trop par une query ;
 - les limites de plan contournables ;
@@ -60,4 +62,9 @@ L'audit est statique et ne remplace pas la relecture. Vérifier aussi :
 
 ## Mettre l'audit à jour
 
-Le script source vit dans ce skill. Après l'avoir amélioré, recopier dans les projets : `copy <arsenal>\skills\secu\scripts\secu.mjs scripts\secu.mjs`.
+Le script source vit dans ce skill. Après l'avoir amélioré, le recopier dans les 3 dépôts de chaque projet (`scripts/secu.mjs`).
+
+## Contrôles voisins
+
+- `pnpm lines` : aucun fichier de plus de 200 lignes (skill `saas`).
+- `pnpm design` (frontend et admin) : règles du skill `webstyle`.

@@ -1,37 +1,54 @@
-// 02 · Crée le projet TanStack Start + Convex.
-// Usage : node 02-scaffold.mjs <nom-du-projet> [--template=tanstack-start]
-// Si le dossier contient déjà un package.json, l'étape est ignorée (idempotent).
+// 02 · Crée le dossier parent et les 3 dépôts : <nom>-backend, <nom>-frontend, <nom>-admin.
+// Usage : node 02-scaffold.mjs <nom> --accounts=user|org [--no-install]
+// Idempotent : un dépôt qui a déjà un package.json est laissé tel quel.
 import fs from "node:fs";
 import path from "node:path";
-import { run, parseArgs, ok, fail, info, title, markDone } from "./_lib.mjs";
+import { run, parseArgs, parentDir, repos, setConfig, writeJSON, ok, fail, info, warn, title, markDone } from "./_lib.mjs";
 
 title("02 Scaffold");
 const { pos, flags } = parseArgs();
-const name = pos[0];
-if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) {
-  fail("Donne un nom en kebab-case : node 02-scaffold.mjs mon-saas");
-  process.exit(1);
-}
-const dir = path.resolve(name);
-const template = flags.template || "tanstack-start";
+const name = path.basename(pos[0] || "");
+if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) { fail("Nom en kebab-case attendu : node 02-scaffold.mjs keran --accounts=org"); process.exit(1); }
+if (!["user", "org"].includes(flags.accounts)) { fail("Précise le modèle de comptes : --accounts=user ou --accounts=org"); process.exit(1); }
 
-if (fs.existsSync(path.join(dir, "package.json"))) {
-  ok(`Projet déjà présent : ${dir} (étape ignorée)`);
-} else {
-  info(`pnpm create convex@latest ${name} -t ${template}`);
-  info("Le CLI peut poser des questions : réponds-y dans le terminal.");
-  const r = run("pnpm", ["create", "convex@latest", name, "-t", template], { inherit: true });
-  if (r.code !== 0 || !fs.existsSync(path.join(dir, "package.json"))) {
-    fail("Le scaffold a échoué. Vérifie la commande actuelle sur docs.convex.dev/quickstart/tanstack-start");
+const parent = parentDir(pos, true);
+const r = repos(parent);
+setConfig(parent, { name, accounts: flags.accounts });
+const install = !flags["no-install"];
+
+// ── Backend : Convex seul ─────────────────────────────────────────
+if (fs.existsSync(path.join(r.backend, "package.json"))) ok(`${name}-backend déjà présent`);
+else {
+  fs.mkdirSync(r.backend, { recursive: true });
+  writeJSON(path.join(r.backend, "package.json"), {
+    name: `${name}-backend`, private: true, type: "module",
+    scripts: { dev: "convex dev", deploy: "convex deploy" },
+  });
+  ok(`${name}-backend créé`);
+  if (install) {
+    run("pnpm", ["add", "convex", "convex-helpers", "better-auth", "@convex-dev/better-auth"], { cwd: r.backend, inherit: true });
+    info("Connexion à Convex et création du projet (réponds aux questions) :");
+    const c = run("pnpm", ["exec", "convex", "dev", "--once"], { cwd: r.backend, inherit: true });
+    c.code === 0 ? ok("projet Convex initialisé") : warn("Convex non initialisé : lance plus tard `pnpm exec convex dev` dans le backend");
+  }
+}
+
+// ── Frontend et admin : TanStack Start ────────────────────────────
+for (const key of ["frontend", "admin"]) {
+  const dir = r[key], label = `${name}-${key}`;
+  if (fs.existsSync(path.join(dir, "package.json"))) { ok(`${label} déjà présent`); continue; }
+  info(`pnpm create @tanstack/start@latest ${label}`);
+  const s = run("pnpm", ["create", "@tanstack/start@latest", label], { cwd: parent, inherit: true });
+  if (s.code !== 0 || !fs.existsSync(path.join(dir, "package.json"))) {
+    fail(`${label} : le scaffold a échoué. Vérifie la commande actuelle sur tanstack.com/start puis relance.`);
     process.exit(1);
   }
-  ok("Projet créé");
+  ok(`${label} créé`);
+  if (install) {
+    run("pnpm", ["add", "convex", "@convex-dev/react-query", "@tanstack/react-query", "better-auth", "@convex-dev/better-auth", "@phosphor-icons/react"], { cwd: dir, inherit: true });
+    if (run("pnpm", ["remove", "lucide-react"], { cwd: dir }).code === 0) ok(`${label} : lucide-react retiré`);
+  }
 }
 
-const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
-const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-for (const d of ["@tanstack/react-start", "convex"]) {
-  deps[d] ? ok(`${d} ${deps[d]}`) : fail(`${d} manquant dans package.json`);
-}
-markDone(dir, "02-scaffold", { template });
-info(`Suivant : node 03-structure.mjs ${name}`);
+markDone(parent, "02-scaffold", { accounts: flags.accounts });
+info(`Suivant : node 03-structure.mjs ${pos[0]}`);

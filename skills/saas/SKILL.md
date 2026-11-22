@@ -15,7 +15,11 @@ Pour **créer** le projet sur le disque : skill `lance`. Ce skill-ci définit co
 | Langue de l'interface | **Français uniquement** |
 | Langue du code | **Anglais** (variables, fonctions, tables, fichiers, commentaires techniques) |
 | Rangement | **Par fonctionnalité** (`src/features/<feature>/`) |
+| Dépôts | **3 dépôts privés** par SaaS : `<nom>-backend` (Convex), `<nom>-frontend`, `<nom>-admin` (TanStack Start), dans un dossier parent `<nom>/` |
+| Taille des fichiers | **200 lignes maximum** par fichier de code (`pnpm lines`) |
 | Tests | **Beaucoup** : chaque fonction backend a ses tests |
+| Admin | **Super-admin** par e-mail (`SUPER_ADMIN_EMAILS`), qui nomme les autres admins depuis l'admin |
+| Commits | en anglais (skill `commit`) |
 | Design | skill `webstyle` |
 | Prix | jamais fixés à l'avance : skill `tarifgabon` (voir plus bas) |
 
@@ -37,17 +41,17 @@ Résumer les réponses en quelques lignes et faire valider avant de coder.
 
 ## Modèle de comptes (selon la réponse 2)
 
-**Utilisateur seul**
-- Les données métier portent un `userId` indexé (`identity.subject`).
-- Garde : `requireUser(ctx)` puis vérifier que `doc.userId === identity.subject`.
+Dans les deux cas, toute table métier porte un **`accountId`** indexé, et chaque accès passe par **`requireAccount(ctx, doc.accountId)`** (`convex/lib/account.ts`, posé par `lance`). Jamais de confiance dans un id envoyé par le client.
 
-**Organisation**
-- Tables `organizations`, `memberships` (rôles `owner`, `admin`, `member`).
-- Les données métier portent un `orgId` indexé.
-- Garde : `requireMember(ctx, orgId, roles?)` sur l'`orgId` **de la ressource chargée**.
-- Routes connectées : `/app/$orgSlug/...`.
+- **Utilisateur seul** (`--accounts=user`) : `accountId` = l'utilisateur. `currentAccount(ctx)` donne le compte connecté.
+- **Organisation** (`--accounts=org`) : `accountId` = l'organisation. Tables `organizations`, `memberships` (rôles `owner`, `admin`, `member`). `requireAccount(ctx, accountId, ["owner", "admin"])` pour limiter par rôle. Routes : `/app/$orgSlug/...`.
 
-Dans les deux cas : jamais de confiance dans un `userId` ou `orgId` envoyé par le client.
+## Admin (dépôt `<nom>-admin`)
+
+- **Super-admin** : e-mail(s) dans la variable Convex `SUPER_ADMIN_EMAILS`. Il nomme ou retire les autres admins (`convex/admins.ts`).
+- **Admins** : table `admins` (par e-mail). Droits uniquement avec un **e-mail vérifié**.
+- Fonctions réservées à l'admin : `convex/admin/<feature>.ts`, avec `requireAdmin(ctx)` (ou `requireSuperAdmin`) en tête.
+- Côté interface, `useAdminAccess()` sert à l'affichage ; la sécurité est toujours côté Convex.
 
 ## Connexion (selon la réponse 3)
 
@@ -56,51 +60,53 @@ Dans les deux cas : jamais de confiance dans un `userId` ou `orgId` envoyé par 
 - **Téléphone** : plugin téléphone de Better Auth + un fournisseur d'envoi de SMS ou WhatsApp. **Demander à Kerane** quel fournisseur utiliser, et vérifier qu'il couvre le Gabon avant de l'intégrer.
 - Numéros normalisés en `+241…` (Gabon) ou au format international si le SaaS vise d'autres pays.
 
-## Structure
+## Structure (3 dépôts)
 
 ```
-src/
-  routes/                    # routes fichiers TanStack Router (fines : elles assemblent les features)
-    __root.tsx
-    index.tsx
-    (auth)/
-    app/...
-  features/
-    <feature>/               # ex. invoices/
-      components/            # invoice-table.tsx, invoice-form.tsx
-      hooks/                 # use-invoices.ts
-      lib/                   # logique pure côté client
-      index.ts               # exports publics de la feature
-  components/
-    ui/                      # shadcn restylés (webstyle)
-    layout/                  # header, sidebar, shells
-  lib/                       # format.ts, auth-client.ts, utils partagés
-convex/
-  schema.ts
-  <feature>.ts               # backend de la feature : invoices.ts
-  <feature>.test.ts          # tests de la feature
-  lib/                       # auth.ts, plans.ts, logique métier pure
-  http.ts  crons.ts  auth.config.ts
+<nom>/
+  <nom>-backend/
+    convex/
+      schema.ts
+      <feature>.ts            # fonctions de la feature : invoices.ts
+      <feature>.test.ts
+      admin/<feature>.ts      # fonctions réservées à l'admin
+      lib/                    # auth.ts, account.ts, plans.ts, logique métier pure (+ tests)
+      http.ts  crons.ts  auth.config.ts
+    scripts/sync-api.mjs      # contrat d'API → frontend et admin
+  <nom>-frontend/  et  <nom>-admin/
+    src/
+      routes/                 # fines : elles assemblent les features
+      features/<feature>/
+        components/           # invoice-table.tsx, invoice-form.tsx
+        hooks/                # use-invoices.ts
+        lib/                  # logique pure côté client (+ tests)
+        index.ts              # exports publics de la feature
+      components/ui/          # shadcn restylés (webstyle)
+      components/layout/
+      convex/api.ts           # généré par pnpm sync-api, ne pas modifier
+      lib/                    # format.ts, auth-client.ts
 ```
 
 Règles :
+- **Seul le backend contient `convex/`.** Le frontend et l'admin appellent Convex via `src/convex/api.ts`.
+- Après chaque changement d'une fonction publique : `pnpm sync-api` dans le backend, puis commit dans le frontend et l'admin.
+- **200 lignes maximum par fichier.** Au-delà : découper (sous-composants, hooks, fonctions de `lib/`).
 - Une feature n'importe pas les fichiers internes d'une autre feature, seulement son `index.ts`.
-- Un composant utilisé par plusieurs features va dans `src/components/`.
-- Les routes restent fines : chargement de données et assemblage, pas de logique métier.
+- Un composant partagé par plusieurs features va dans `src/components/`.
 
 ## Ajouter une fonctionnalité
 
-1. **Schéma** : table avec `userId` ou `orgId` indexé selon le modèle de comptes, statuts en `v.union(v.literal(...))`.
-2. **Backend** : `convex/<feature>.ts` selon le skill `convex`.
+1. **Schéma** (backend) : table avec `accountId` indexé, statuts en `v.union(v.literal(...))`.
+2. **Backend** : `convex/<feature>.ts` selon le skill `convex`, puis `pnpm sync-api`.
 3. **Tests** : `convex/<feature>.test.ts`. **Chaque fonction** a au minimum :
    - le cas qui marche ;
    - un visiteur non connecté refusé ;
-   - un autre utilisateur (ou une autre organisation) refusé ;
+   - un autre compte refusé ;
    - les entrées invalides refusées ;
    - les cas métier propres à la fonction (limites, doublons, statuts).
    Logique pure de `convex/lib/` et `src/features/*/lib/` : tests unitaires Vitest.
-4. **Interface** : `src/features/<feature>/`, design selon `webstyle`. États chargement, vide, erreur. Mobile d'abord.
-5. **Vérifier** : `pnpm check`, puis test dans le navigateur.
+4. **Interface** (frontend et/ou admin) : `src/features/<feature>/`, design selon `webstyle`. États chargement, vide, erreur. Mobile d'abord.
+5. **Vérifier** : `pnpm check` dans chaque dépôt touché, puis test dans le navigateur.
 6. **Commit** : skill `commit`.
 
 Petites étapes qui tournent. Pas de fonctionnalité « au cas où ».

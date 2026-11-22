@@ -89,3 +89,35 @@ export function copyTemplates(srcRoot, destRoot) {
 }
 
 export const rel = (dir, f) => path.relative(dir, f).split(path.sep).join("/");
+
+/** Les 3 dépôts d'un projet : <parent>/<name>-backend, -frontend, -admin */
+export function repos(parent) {
+  const name = path.basename(parent);
+  return {
+    backend: path.join(parent, `${name}-backend`),
+    frontend: path.join(parent, `${name}-frontend`),
+    admin: path.join(parent, `${name}-admin`),
+  };
+}
+
+/** Configuration du projet, stockée dans <parent>/.kerane/lance.json */
+export function getConfig(parent) {
+  const f = path.join(parent, ".kerane", "lance.json");
+  return fs.existsSync(f) ? readJSON(f).config || {} : {};
+}
+export function setConfig(parent, config) {
+  const f = path.join(parent, ".kerane", "lance.json");
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const state = fs.existsSync(f) ? readJSON(f) : { steps: {} };
+  state.config = { ...state.config, ...config };
+  writeJSON(f, state);
+}
+
+/** Dossier parent du projet (créé si besoin pour l'étape 02, sinon doit exister). */
+export function parentDir(pos, create = false) {
+  if (!pos[0]) { fail("Donne le nom du projet ou le chemin du dossier parent."); process.exit(1); }
+  const dir = path.resolve(pos[0]);
+  if (create) fs.mkdirSync(dir, { recursive: true });
+  if (!fs.existsSync(dir)) { fail(`Dossier introuvable : ${dir}`); process.exit(1); }
+  return dir;
+}

@@ -4,9 +4,9 @@ import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { v, ConvexError } from "convex/values";
-import { requireMember } from "./lib/auth";
-import { PLANS, priceFor, extendPeriod, planIdValidator, cycleValidator } from "./lib/plans";
-import { operatorValidator } from "./schema";
+import { requireAccount } from "./lib/account";
+import { getPlan, priceFor, extendPeriod } from "./lib/plans";
+import { cycleValidator, operatorValidator } from "./lib/momo-tables";
 import { getProvider } from "./payments/provider";
 
 const PENDING_TIMEOUT_MS = 10 * 60 * 1000; // TODO : délai réel de l'agrégateur
@@ -21,15 +21,15 @@ function normalizePhone(input: string): string {
 
 /** Le client demande un paiement. Le montant est calculé ICI, jamais reçu du client. */
 export const create = mutation({
-  args: { orgId: v.id("organizations"), planId: planIdValidator, cycle: cycleValidator, phone: v.string(), operator: operatorValidator },
-  handler: async (ctx, { orgId, planId, cycle, phone, operator }) => {
-    await requireMember(ctx, orgId, ["owner", "admin"]);
+  args: { accountId: v.string(), planId: v.string(), cycle: cycleValidator, phone: v.string(), operator: operatorValidator },
+  handler: async (ctx, { accountId, planId, cycle, phone, operator }) => {
+    await requireAccount(ctx, accountId); // modèle org : ajouter ["owner", "admin"] pour limiter qui paie
     const amount = priceFor(planId, cycle);
     if (amount <= 0) throw new ConvexError("Ce plan ne se paie pas");
 
     const reference = `PAY-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
     const paymentId = await ctx.db.insert("payments", {
-      orgId, planId, cycle, amount, operator, reference,
+      accountId, planId, cycle, amount, operator, reference,
       phone: normalizePhone(phone),
       status: "pending",
       createdAt: Date.now(),
@@ -45,17 +45,17 @@ export const status = query({
   handler: async (ctx, { paymentId }) => {
     const p = await ctx.db.get(paymentId);
     if (!p) return null;
-    await requireMember(ctx, p.orgId);
+    await requireAccount(ctx, p.accountId);
     return { status: p.status, amount: p.amount, operator: p.operator, error: p.error, createdAt: p.createdAt };
   },
 });
 
 /** Historique de l'organisation. */
 export const history = query({
-  args: { orgId: v.id("organizations") },
-  handler: async (ctx, { orgId }) => {
-    await requireMember(ctx, orgId);
-    const rows = await ctx.db.query("payments").withIndex("by_orgId_createdAt", (q) => q.eq("orgId", orgId)).order("desc").take(50);
+  args: { accountId: v.string() },
+  handler: async (ctx, { accountId }) => {
+    await requireAccount(ctx, accountId);
+    const rows = await ctx.db.query("payments").withIndex("by_accountId_createdAt", (q) => q.eq("accountId", accountId)).order("desc").take(50);
     return rows.map(({ _id, amount, planId, cycle, status, operator, createdAt, paidAt }) => ({ _id, amount, planId, cycle, status, operator, createdAt, paidAt }));
   },
 });
@@ -75,7 +75,7 @@ export const initiate = internalAction({
     try {
       const { providerRef } = await getProvider().initiate({
         reference: p.reference, amount: p.amount, phone: p.phone, operator: p.operator,
-        description: `Abonnement ${PLANS[p.planId].name}`,
+        description: `Abonnement ${getPlan(p.planId).name}`,
       });
       await ctx.runMutation(internal.payments.setProviderRef, { paymentId, providerRef });
     } catch (e) {
@@ -100,11 +100,11 @@ async function settlePayment(ctx: MutationCtx, paymentId: Id<"payments">, status
   await ctx.db.patch(paymentId, { status, error, ...(status === "success" ? { paidAt: now } : {}) });
   if (status !== "success") return;
 
-  const sub = await ctx.db.query("subscriptions").withIndex("by_orgId", (q) => q.eq("orgId", p.orgId)).unique();
+  const sub = await ctx.db.query("subscriptions").withIndex("by_accountId", (q) => q.eq("accountId", p.accountId)).unique();
   const samePlan = sub?.planId === p.planId && sub.status !== "expired";
   const currentPeriodEnd = extendPeriod(samePlan ? sub.currentPeriodEnd : undefined, p.cycle, now);
   if (sub) await ctx.db.patch(sub._id, { planId: p.planId, status: "active", currentPeriodEnd });
-  else await ctx.db.insert("subscriptions", { orgId: p.orgId, planId: p.planId, status: "active", currentPeriodEnd });
+  else await ctx.db.insert("subscriptions", { accountId: p.accountId, planId: p.planId, status: "active", currentPeriodEnd });
 }
 
 export const settle = internalMutation({

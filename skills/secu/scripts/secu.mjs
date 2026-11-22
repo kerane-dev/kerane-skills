@@ -85,12 +85,12 @@ for (const f of convexFiles) {
     if (allowed(src, line)) return;
 
     if (kind !== "httpAction" && !/\bargs\s*:/.test(body)) add("error", f, line, "no-args", `${label} : pas de validateur "args". Ajoute args: { ... } avec v.*.`);
-    if (isPublic && !/require(User|Member)\s*\(|getUserIdentity\s*\(/.test(body))
-      add("warn", f, line, "no-auth", `${label} est publique sans requireUser/requireMember. Si c'est voulu (données publiques), ajoute // secu-ok: public sur la ligne de déclaration.`);
+    if (isPublic && !/require(User|Member|Account|Admin|SuperAdmin)\s*\(|currentAccount\s*\(|getUserIdentity\s*\(/.test(body))
+      add("warn", f, line, "no-auth", `${label} est publique sans garde d'accès (requireUser, requireAccount, requireAdmin...). Si c'est voulu (données publiques), ajoute // secu-ok: public sur la ligne de déclaration.`);
     if (/action$/i.test(kind) && /ctx\.db\./.test(body)) add("error", f, line, "db-in-action", `${label} : ctx.db n'existe pas dans une action. Passe par ctx.runQuery / ctx.runMutation.`);
     if (/(query|mutation)$/i.test(kind) && /\bfetch\s*\(/.test(body)) add("error", f, line, "fetch-in-query", `${label} : fetch interdit dans une query/mutation. Utilise une action.`);
     if (isPublic && kind === "mutation" && /args\s*:\s*\{[^}]*\b(amount|price|montant|prix)\s*:/.test(body))
-      add("warn", f, line, "client-amount", `${label} reçoit un montant du client. Le prix doit être calculé côté serveur (convex/lib/plans.ts).`);
+      add("warn", f, line, "client-amount", `${label} reçoit un montant du client. Le prix doit être calculé côté serveur (convex/lib/plans.ts, skill tarifgabon).`);
   });
 
   const lines = src.split("\n");

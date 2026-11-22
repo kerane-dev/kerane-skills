@@ -1,51 +1,68 @@
 ---
 name: lance
-description: Créer un nouveau SaaS ou une nouvelle app de Kerane de A à Z en une commande (scaffold TanStack Start + Convex, socle SaaS, qualité, sécurité, Git, GitHub, Vercel). Utiliser pour /lance ou "crée-moi un nouveau projet".
+description: Créer un nouveau SaaS de Kerane de A à Z : dossier parent + 3 dépôts privés (<nom>-backend Convex, <nom>-frontend et <nom>-admin TanStack Start) avec socle, qualité, sécurité, Git, GitHub et déploiement. Utiliser pour /lance ou « crée-moi un nouveau projet ».
 ---
 
-# lance : pipeline de création de projet
+# lance : création d'un SaaS (3 dépôts)
 
-Pipeline de scripts numérotés qui créent un projet propre et sécurisé dès la première minute. Chaque script est **idempotent** (relançable sans casser) et note sa progression dans `<projet>/.kerane/lance.json`.
-
-## Avant de lancer
-
-Demander seulement ce qui manque :
-1. **Nom du projet** en kebab-case (ex. `caisse-boutique`).
-2. **GitHub** : créer un dépôt privé ? (par défaut oui si `gh` est connecté)
-3. **Vercel** : lier le projet maintenant ? (par défaut oui si `vercel` est connecté)
-
-## Lancer
-
-Depuis le dossier parent où créer le projet (ex. `C:\dev`) :
+Organisation de Kerane, toujours la même :
 
 ```
-node ${CLAUDE_SKILL_DIR}/scripts/lance.mjs <nom> --github --link
+keran/                      ← dossier parent (pas un dépôt)
+  keran-backend/            ← Convex : base de données, API, auth, paiements (seul dossier convex/)
+  keran-frontend/           ← TanStack Start : l'app des utilisateurs
+  keran-admin/              ← TanStack Start : le back-office
 ```
 
-Options : `--public` (dépôt public), `--no-install` (sans installer les dépendances), `--from=04` (reprendre à une étape).
+Les 3 dépôts utilisent **le même backend Convex**. Le frontend et l'admin reçoivent les types de l'API via `pnpm sync-api` (fichier `src/convex/api.ts`). Les 3 dépôts GitHub sont **toujours privés**.
 
-## Les étapes
+## 1. Avant de lancer : les questions
+
+Poser les questions de démarrage du skill `saas` (produit, comptes, connexion, paiement, premières fonctionnalités), plus :
+
+- **Nom du projet** en kebab-case (ex. `keran`).
+- **Domaines** : par défaut des sous-domaines (`app.<domaine>` pour le frontend, `admin.<domaine>` pour l'admin). Demander si c'est différent pour ce projet.
+- **Vercel** : lier le frontend et l'admin dès maintenant, ou plus tard ?
+- **E-mail du super-admin** (sera mis dans `SUPER_ADMIN_EMAILS`).
+
+Résumer, faire valider, puis lancer.
+
+## 2. Lancer
+
+Depuis le dossier où créer le projet (ex. `C:\dev`) :
+
+```
+node ${CLAUDE_SKILL_DIR}/scripts/lance.mjs <nom> --accounts=user|org [--vercel]
+```
+
+- `--accounts=user` : un compte = un utilisateur seul. `--accounts=org` : organisations avec membres et rôles.
+- `--vercel` : lie le frontend et l'admin à Vercel.
+- `--no-github` (pas de dépôts GitHub), `--no-install`, `--from=04` (reprendre à une étape).
+
+## 3. Les étapes
 
 | # | Script | Ce qu'il fait |
 |---|--------|---------------|
-| 01 | `01-preflight.mjs` | Vérifie Node ≥ 20, pnpm, git (identité), gh, vercel, accès au registre npm |
-| 02 | `02-scaffold.mjs` | `pnpm create convex@latest <nom> -t tanstack-start` |
-| 03 | `03-structure.mjs` | Pose le socle : schéma (orgs, membres, abonnements, paiements), `requireUser`/`requireMember`, plans en FCFA, formatage, test d'autorisation, CLAUDE.md, CI GitHub, `vercel.json` avec en-têtes de sécurité |
-| 04 | `04-quality.mjs` | Scripts `typecheck`, `test`, `secu`, `check`, TypeScript strict, Vitest + convex-test |
-| 05 | `05-security.mjs` | `.gitignore` des secrets, audit `scripts/secu.mjs`, hook pre-commit qui bloque les commits dangereux |
-| 06 | `06-git.mjs` | `git init`, premier commit, dépôt GitHub privé |
-| 07 | `07-vercel.mjs` | `vercel link` et liste des réglages manuels (clé de déploiement Convex, secrets) |
+| 01 | `01-preflight.mjs` | Node ≥ 20, pnpm, git (identité), gh, vercel, accès npm |
+| 02 | `02-scaffold.mjs` | Crée `<nom>/`, le backend Convex (+ init du projet Convex), le frontend et l'admin (`pnpm create @tanstack/start@latest`), ajoute Convex, Better Auth, Phosphor, retire lucide-react |
+| 03 | `03-structure.mjs` | Backend : schéma selon le modèle de comptes, `requireUser`, `requireAccount`, `requireAdmin`, `requireSuperAdmin`, gestion des admins, plans **vides**, tests, CI qui déploie Convex, `sync-api`. Frontend et admin : `src/convex/api.ts`, formatage FCFA et tests, en-têtes de sécurité, CI. Admin : `useAdminAccess`. CLAUDE.md dans chaque dépôt |
+| 04 | `04-quality.mjs` | Scripts `typecheck`, `test`, `lines` (200 lignes), `secu`, `design` (frontend et admin), `check`, Vitest |
+| 05 | `05-security.mjs` | `.gitignore` des secrets, hook pre-commit (secu + 200 lignes + design), premiers audits |
+| 06 | `06-git.mjs` | Git, premier commit, 3 dépôts GitHub **privés** |
+| 07 | `07-deploy.mjs` | Vercel si `--vercel`, puis liste des réglages manuels (clé de déploiement, secrets, domaines) |
 
-## Ton rôle pendant la pipeline
+Chaque étape est relançable sans rien casser. Progression dans `<nom>/.kerane/lance.json`.
 
-- **Étape 02** : le CLI Convex peut poser des questions (connexion, nom du projet Convex). Laisser Kerane y répondre dans le terminal. Si la commande a changé, consulter docs.convex.dev/quickstart/tanstack-start et adapter.
-- **Pause après 03** : le scaffold crée déjà certains fichiers (`convex/schema.ts`…). Le script pose alors le template à côté en `.kerane`. **Fusionner** intelligemment : garder ce que le scaffold exige (config, providers, auth Better Auth) et ajouter les tables et règles du template. Supprimer le `.kerane`, puis `--from=04`.
-- **Après 02** : installer Better Auth en suivant labs.convex.dev/better-auth (guide TanStack Start). Les helpers `requireUser` utilisent `ctx.auth.getUserIdentity()`, compatible.
-- **Si une étape échoue** : lire l'erreur, corriger, relancer avec `--from=<étape>`. Ne jamais contourner l'audit de sécurité.
-- **À la fin** : lancer `pnpm dev`, vérifier que la page s'affiche, puis `pnpm check`.
+## 4. Ton rôle pendant la pipeline
 
-## Après lance
+- **Étape 02** : les CLI Convex et TanStack posent des questions : laisser Kerane répondre. Si une commande a changé, vérifier la doc (docs.convex.dev, tanstack.com/start) et adapter.
+- **Pause après 03** : un fichier existait déjà ? Le template est posé en `.kerane`. **Fusionner** (garder ce que le scaffold exige, ajouter le socle), supprimer le `.kerane`, puis `--from=04`.
+- **Auth** : installer Better Auth dans le backend et le client dans le frontend et l'admin, en suivant labs.convex.dev/better-auth (guide TanStack Start). Autoriser les URL du frontend et de l'admin (`SITE_URL`, `ADMIN_URL`, origines de confiance). Activer la **vérification d'e-mail** : les droits admin en dépendent. Vérifier que le jeton transmet bien `emailVerified`.
+- **lucide-react dans le scaffold** : le hook design bloquera le commit. Remplacer les icônes par Phosphor ou Heroicons (skill `webstyle`).
+- **Fichiers de plus de 200 lignes** dans le scaffold : les découper.
+- **Après 06** : dans le backend, `pnpm sync-api` dès que Convex tourne, puis commit dans le frontend et l'admin.
+- **Une étape échoue** : lire l'erreur, corriger, `--from=<étape>`. Ne jamais contourner un contrôle.
 
-- Ajouter des fonctionnalités : skills `saas` et `convex`.
-- Paiements Airtel/Moov : skill `momo`.
-- Avant un merge : `review`. Avant la prod : `deploy`.
+## 5. Après lance
+
+Fonctionnalités : `saas` + `convex` (backend) + `webstyle` (interface). Prix : `tarifgabon`. Paiement : `momo`. Avant un merge : `review`. Mise en ligne : `deploy`.

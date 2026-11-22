@@ -1,6 +1,6 @@
 # kerane-skills
 
-L'arsenal de skills dev de Kerane pour Claude Code : créer, coder, sécuriser et déployer des SaaS avec **TanStack Start, Convex, Better Auth, Tailwind, shadcn, pnpm et Vercel**, avec paiement **Airtel Money / Moov Money**.
+L'arsenal de skills dev de Kerane pour Claude Code : concevoir, créer, coder, sécuriser et déployer des SaaS avec **TanStack Start, Convex, Better Auth, Tailwind, shadcn/ui, pnpm et Vercel**, avec paiement **Airtel Money / Moov Money**.
 
 ## Installation (une fois)
 
@@ -10,69 +10,67 @@ cd C:\dev\kerane-skills
 node install.mjs --external
 ```
 
-Redémarre Claude Code, tape `/` : tes skills apparaissent.
+Redémarre Claude Code, tape `/` : tes skills apparaissent. Mise à jour : `git pull` puis `node install.mjs`.
 
-Mise à jour : `git pull` puis `node install.mjs`.
-
-## Le cycle d'un projet
+## Organisation d'un SaaS
 
 ```
-/lance  →  /saas + /convex  →  /momo  →  /secu  →  /review  →  /commit  →  /deploy
- créer       coder              encaisser  auditer   relire      versionner   mettre en prod
+keran/
+  keran-backend/     Convex : base, API, auth, paiements (seul dossier convex/)
+  keran-frontend/    TanStack Start : app des utilisateurs   → app.<domaine>
+  keran-admin/       TanStack Start : back-office            → admin.<domaine>
 ```
+
+3 dépôts GitHub **privés**, un seul backend Convex, types partagés par `pnpm sync-api`. **Aucun fichier de plus de 200 lignes.**
+
+## Les skills
 
 | Skill | Rôle | Scripts |
 |-------|------|---------|
-| `/lance` | Crée un projet complet en une commande | `lance.mjs` → `01` à `07` |
-| `/saas` | Architecture, structure, méthode d'ajout de fonctionnalité | |
-| `/convex` | Règles backend : sécurité, index, fonctions internes, tests | |
-| `/momo` | Paiement Mobile Money + abonnements | `add.mjs` + templates |
-| `/secu` | Audit sécurité statique (bloque les commits dangereux) | `secu.mjs` |
+| `/saas` | Décisions, questions de départ, architecture, méthode | `check-lines.mjs` |
+| `/lance` | Crée le dossier et les 3 dépôts en une commande | `lance.mjs` → `01` à `07` |
+| `/convex` | Règles backend, gardes d'accès, tests, synchro API | |
+| `/webstyle` | Design : polices, shadcn, icônes, anti-slop | `check-design.mjs` |
+| `/tarifgabon` | Analyse et stratégie de prix (Gabon, Afrique) | |
+| `/momo` | Paiement Mobile Money et abonnements | `add.mjs` + templates |
+| `/secu` | Audit sécurité (bloque les commits dangereux) | `secu.mjs` |
 | `/review` | Relecture de code avec rapport | |
-| `/deploy` | Contrôle avant prod, rollback | `predeploy.mjs` |
 | `/commit` | Commits, branches, PR | |
-| `/webstyle` | Direction design sans look IA | |
-| `/tarifgabon` | Grille de prix d'un SaaS au Gabon | |
+| `/deploy` | Ordre de déploiement, contrôle avant prod, rollback | `predeploy.mjs` |
 
-## Créer un projet
+## Créer un SaaS
 
-Dans Claude Code, depuis `C:\dev` :
-
-```
-/lance caisse-boutique
-```
-
-Ou directement :
+Dans Claude Code, depuis `C:\dev` : `/lance keran`. Claude pose d'abord ses questions, puis lance :
 
 ```powershell
-node $HOME\.claude\skills\lance\scripts\lance.mjs caisse-boutique --github --link
+node $HOME\.claude\skills\lance\scripts\lance.mjs keran --accounts=org --vercel
 ```
 
 | Étape | Ce qui est fait |
 |-------|-----------------|
-| 01 préflight | Node, pnpm, git, gh, vercel, réseau |
-| 02 scaffold | `pnpm create convex@latest -t tanstack-start` |
-| 03 structure | Schéma multi-organisation, `requireUser`/`requireMember`, plans FCFA, formatage, test d'autorisation, CLAUDE.md, CI, en-têtes de sécurité |
-| 04 qualité | TypeScript strict, Vitest + convex-test, scripts `check` |
-| 05 sécurité | `.gitignore` des secrets, audit, hook pre-commit |
-| 06 git | Init, premier commit, dépôt GitHub privé |
-| 07 vercel | Liaison + réglages prod restants |
+| 01 | Vérifie la machine |
+| 02 | Crée `keran/` et les 3 dépôts (Convex, TanStack Start ×2) |
+| 03 | Socle : schéma, gardes d'accès, super-admin et admins, plans vides, tests, CI, sync-api |
+| 04 | Scripts `check`, TypeScript strict, Vitest |
+| 05 | Secrets, hook pre-commit (sécurité + 200 lignes + design) |
+| 06 | Git et 3 dépôts GitHub privés |
+| 07 | Vercel et réglages de prod |
 
-Chaque étape est relançable. Reprendre : `--from=04`.
+Reprendre une étape : `--from=04`.
 
-## Commandes dans un projet
+## Dans chaque dépôt
 
 ```powershell
-pnpm dev        # front + Convex
-pnpm check      # typecheck + secu + tests
-pnpm secu       # audit sécurité
+pnpm dev
+pnpm check      # typecheck + 200 lignes + sécurité (+ design) + tests
+pnpm sync-api   # backend uniquement : met à jour l'API du frontend et de l'admin
 ```
 
-## Skills communautaires installés avec `--external`
+## Skills communautaires (`--external`)
 
 - `obra/superpowers` : méthode spec → plan → TDD → review, debug systématique.
 - `get-convex/agent-skills` : recettes officielles Convex.
 
 ## Faire grandir l'arsenal
 
-Chaque fois que tu corriges Claude deux fois de la même façon, ajoute la règle dans le skill concerné (ou crée un dossier `skills/<nom>/SKILL.md`), commit, `node install.mjs`.
+Chaque fois que tu corriges Claude deux fois de la même façon, ajoute la règle dans le skill concerné, commit, `node install.mjs`.
