@@ -22,6 +22,7 @@ Lire ce qui existe : description du produit, fonctionnalités prévues, `convex/
 - **Qui paie** : l'utilisateur lui-même, son patron, son entreprise, ses parents ?
 - **La fréquence d'usage** : tous les jours, chaque semaine, ponctuellement, par saison.
 - **Les coûts variables par client** : IA (tokens), SMS ou WhatsApp, stockage, envoi d'e-mails, hébergement. Les convertir en FCFA (1 EUR = 655,957 FCFA, parité fixe ; USD au taux du jour).
+- **Les coûts d'abus possibles** : SMS, IA ou essais gratuits détournés. Les limites anti-abus (skill `secu`, `rateLimit`) font partie de la grille (quotas par plan).
 - **La zone visée** : Gabon seulement, CEMAC, Afrique francophone, toute l'Afrique ?
 
 Si une information manque et change la réponse, poser la question à Kerane (une seule fois, groupée).

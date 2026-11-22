@@ -33,7 +33,7 @@ keran/
 | `/webstyle` | Design : polices, shadcn, icônes, anti-slop | `check-design.mjs` |
 | `/tarifgabon` | Analyse et stratégie de prix (Gabon, Afrique) | |
 | `/momo` | Paiement Mobile Money et abonnements | `add.mjs` + templates |
-| `/secu` | Audit sécurité (bloque les commits dangereux) | `secu.mjs` |
+| `/secu` | Sécurité complète : accès, attaques, auth, données, secrets, incidents, IA, audit avant prod | `secu.mjs`, `backup.mjs` + 8 fiches |
 | `/review` | Relecture de code avec rapport | |
 | `/commit` | Commits, branches, PR | |
 | `/deploy` | Ordre de déploiement, contrôle avant prod, rollback | `predeploy.mjs` |
@@ -52,7 +52,7 @@ node $HOME\.claude\skills\lance\scripts\lance.mjs keran --accounts=org --vercel
 | 02 | Crée `keran/` et les 3 dépôts (Convex, TanStack Start ×2) |
 | 03 | Socle : schéma, gardes d'accès, super-admin et admins, plans vides, tests, CI, sync-api |
 | 04 | Scripts `check`, TypeScript strict, Vitest |
-| 05 | Secrets, hook pre-commit (sécurité + 200 lignes + design) |
+| 05 | Secrets, hook pre-commit (sécurité + 200 lignes + design), CI de sécurité, Dependabot |
 | 06 | Git et 3 dépôts GitHub privés |
 | 07 | Vercel et réglages de prod |
 

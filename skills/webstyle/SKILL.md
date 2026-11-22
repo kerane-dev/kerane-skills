@@ -145,6 +145,10 @@ Interligne : 1,2 pour les titres, 1,5 pour le texte.
 
 ---
 
+## Sécurité de l'interface
+
+Skill `secu` (`references/attaques.md`) : jamais de `dangerouslySetInnerHTML` avec un contenu utilisateur, liens utilisateur en `https:` uniquement, aucun secret dans une variable `VITE_`, polices et images servies depuis des domaines prévus dans la CSP (`vercel.json`). Ajouter un domaine externe (police, image, script) = l'ajouter aussi à la CSP.
+
 ## 7. Méthode de travail
 
 1. Questions (section 1), résumé validé.

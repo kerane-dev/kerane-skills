@@ -85,6 +85,20 @@ L'audit est statique : il ne remplace ni la relecture (`references/acces.md`) ni
 5. **Tout ce qui est sensible laisse une trace** dans le journal, sans donnée personnelle en clair.
 6. **Signaler clairement à Kerane** toute faille trouvée, avec sa gravité et la correction, même hors du périmètre demandé.
 
+## Liens avec les autres skills
+
+| Skill | Ce que secu y apporte |
+|-------|----------------------|
+| `saas` | sécurité appliquée pendant chaque fonctionnalité |
+| `lance` | socle posé à la création : gardes, limitation, journal, en-têtes, CI de sécurité, Dependabot |
+| `convex` | gardes, `rateLimit`, `logSecurityEvent`, `crypto.randomUUID()` |
+| `momo` | webhooks, montants, limitation des paiements, journal |
+| `webstyle` | XSS, liens, CSP, aucun secret côté navigateur |
+| `tarifgabon` | quotas anti-abus dans les plans |
+| `review` | grille de sécurité de la relecture |
+| `commit` | hook pre-commit, secret commité par erreur |
+| `deploy` | audit avant mise en ligne, CSP, sauvegarde avant migration |
+
 ## Mettre à jour l'outillage
 
 Les scripts sources vivent dans ce skill. Après amélioration, les recopier dans les 3 dépôts des projets existants (`scripts/secu.mjs`).

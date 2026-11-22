@@ -72,6 +72,10 @@ Après la pose : `pnpm check`, puis **`pnpm sync-api`** pour que le frontend voi
 - Plafonds par transaction.
 - Délai et frais de reversement.
 
+## Sécurité
+
+Règles du skill `secu` qui s'appliquent ici : webhooks signés et idempotents, montant jamais pris du webhook ni du client, limitation des demandes de paiement, journal des succès et des rejets, numéros masqués (`mask()`) dans les logs (`references/attaques.md`, `references/incidents.md`). Clés de l'agrégateur uniquement dans `convex env`, jamais commitées.
+
 ## Réconciliation
 
 Chaque webhook est gardé dans `paymentEvents`. Prévoir une vue admin des paiements par statut et par jour pour comparer avec le relevé de l'agrégateur.

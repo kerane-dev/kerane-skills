@@ -111,6 +111,16 @@ Règles :
 
 Petites étapes qui tournent. Pas de fonctionnalité « au cas où ».
 
+## Sécurité
+
+Le skill `secu` s'applique **pendant** l'écriture de chaque fonctionnalité, pas à la fin :
+- accès et données : `references/acces.md`, `references/donnees.md` ;
+- formulaires, fichiers, liens, webhooks : `references/attaques.md` ;
+- connexion (e-mail, Google, téléphone) : `references/auth.md` ;
+- fonctionnalités IA : `references/ia.md`.
+
+Toute mutation coûteuse ou abusable passe par `rateLimit`, toute action sensible par `logSecurityEvent`.
+
 ## Prix et paiement
 
 - **Aucun prix inventé** dans le code ou dans l'interface.

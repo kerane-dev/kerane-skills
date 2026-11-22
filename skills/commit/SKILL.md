@@ -12,6 +12,10 @@ description: Écrire les commits, branches et pull requests des dépôts de Kera
 3. Un commit = un changement logique. Un gros travail se découpe : schéma, backend, tests, interface.
 4. Fonction Convex publique modifiée : commit dans le backend, `pnpm sync-api`, puis un commit `chore(api): sync api` dans le frontend et l'admin.
 
+## Secret commité par erreur
+
+Ne pas se contenter de le supprimer : il reste dans l'historique. Suivre tout de suite le plan « Clé ou secret exposé » du skill `secu` (`references/incidents.md`) : révoquer, régénérer, remplacer.
+
 ## Format (en anglais)
 
 ```
