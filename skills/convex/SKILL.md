@@ -27,6 +27,11 @@ Lancer une action depuis une mutation : `await ctx.scheduler.runAfter(0, interna
 5. Ne renvoyer que les champs utiles à l'écran. Jamais de secrets, de références internes de paiement, de données d'un autre compte.
 6. Montants et plans calculés côté serveur (`convex/lib/plans.ts`), jamais reçus du client.
 7. Fonction publique volontairement ouverte : `// secu-ok: public` sur la ligne de déclaration, avec la raison.
+8. **Mutation coûteuse ou abusable** (paiement, message, invitation, IA, écriture admin) : `await rateLimit(ctx, "<limite>", key)` (`convex/lib/rate-limit.ts`).
+9. **Action sensible** (droits, paiement, suppression, export) : `logSecurityEvent(ctx, {...})`, données personnelles masquées avec `mask()`.
+10. Références, tokens, codes : `crypto.randomUUID()`, jamais `Math.random()`.
+
+Pour tout le reste (fichiers envoyés, webhooks, IA, données personnelles) : skill `secu`.
 
 `pnpm secu` vérifie automatiquement une partie de ces règles.
 

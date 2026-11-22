@@ -31,7 +31,19 @@ else if (schema.includes("defineSchema({")) {
   ok("schema.ts : ...momoTables ajouté");
 } else warn("schema.ts : ajoute ...momoTables à la main dans defineSchema({ })");
 
-// http.ts et crons.ts : renommés s'ils n'existent pas, sinon à fusionner
+// crons.ts (posé par lance) : on ajoute la ligne du cron Mobile Money
+const cronsPath = path.join(dir, "convex", "crons.ts"), cronsTpl = path.join(dir, "convex", "crons.momo.ts");
+if (fs.existsSync(cronsPath) && fs.existsSync(cronsTpl)) {
+  let crons = fs.readFileSync(cronsPath, "utf8");
+  if (!crons.includes("momo sweep pending") && crons.includes("const crons = cronJobs();")) {
+    crons = crons.replace("const crons = cronJobs();", 'const crons = cronJobs();\n\n// Paiements bloqués : vérification auprès de l\'agrégateur + expiration\ncrons.interval("momo sweep pending", { minutes: 5 }, internal.payments.sweepPending, {});');
+    fs.writeFileSync(cronsPath, crons);
+    ok("crons.ts : cron Mobile Money ajouté");
+  }
+  if (fs.readFileSync(cronsPath, "utf8").includes("momo sweep pending")) fs.rmSync(cronsTpl);
+}
+
+// http.ts : renommé s'il n'existe pas, sinon à fusionner
 for (const base of ["http", "crons"]) {
   const tpl = path.join(dir, "convex", `${base}.momo.ts`), real = path.join(dir, "convex", `${base}.ts`);
   if (!fs.existsSync(tpl)) continue;

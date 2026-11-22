@@ -45,7 +45,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/lance.mjs <nom> --accounts=user|org [--vercel]
 |---|--------|---------------|
 | 01 | `01-preflight.mjs` | Node ≥ 20, pnpm, git (identité), gh, vercel, accès npm |
 | 02 | `02-scaffold.mjs` | Crée `<nom>/`, le backend Convex (+ init du projet Convex), le frontend et l'admin (`pnpm create @tanstack/start@latest`), ajoute Convex, Better Auth, Phosphor, retire lucide-react |
-| 03 | `03-structure.mjs` | Backend : schéma selon le modèle de comptes, `requireUser`, `requireAccount`, `requireAdmin`, `requireSuperAdmin`, gestion des admins, plans **vides**, tests, CI qui déploie Convex, `sync-api`. Frontend et admin : `src/convex/api.ts`, formatage FCFA et tests, en-têtes de sécurité, CI. Admin : `useAdminAccess`. CLAUDE.md dans chaque dépôt |
+| 03 | `03-structure.mjs` | Backend : schéma selon le modèle de comptes, `requireUser`, `requireAccount`, `requireAdmin`, `requireSuperAdmin`, gestion des admins, **limitation des requêtes**, **journal de sécurité** + purge, plans **vides**, tests, CI qui déploie Convex, `sync-api`. Frontend et admin : `src/convex/api.ts`, formatage FCFA et tests, en-têtes de sécurité + CSP en mode rapport, CI. Admin : `useAdminAccess`. Partout : `security.yml` (gitleaks, audit) et Dependabot. CLAUDE.md dans chaque dépôt |
 | 04 | `04-quality.mjs` | Scripts `typecheck`, `test`, `lines` (200 lignes), `secu`, `design` (frontend et admin), `check`, Vitest |
 | 05 | `05-security.mjs` | `.gitignore` des secrets, hook pre-commit (secu + 200 lignes + design), premiers audits |
 | 06 | `06-git.mjs` | Git, premier commit, 3 dépôts GitHub **privés** |
@@ -60,6 +60,7 @@ Chaque étape est relançable sans rien casser. Progression dans `<nom>/.kerane/
 - **Auth** : installer Better Auth dans le backend et le client dans le frontend et l'admin, en suivant labs.convex.dev/better-auth (guide TanStack Start). Autoriser les URL du frontend et de l'admin (`SITE_URL`, `ADMIN_URL`, origines de confiance). Activer la **vérification d'e-mail** : les droits admin en dépendent. Vérifier que le jeton transmet bien `emailVerified`.
 - **lucide-react dans le scaffold** : le hook design bloquera le commit. Remplacer les icônes par Phosphor ou Heroicons (skill `webstyle`).
 - **Fichiers de plus de 200 lignes** dans le scaffold : les découper.
+- **Sécurité** : appliquer `references/auth.md` du skill `secu` pendant l'installation de Better Auth (limitation, mots de passe, 2FA obligatoire pour l'admin).
 - **Après 06** : dans le backend, `pnpm sync-api` dès que Convex tourne, puis commit dans le frontend et l'admin.
 - **Une étape échoue** : lire l'erreur, corriger, `--from=<étape>`. Ne jamais contourner un contrôle.
 

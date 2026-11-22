@@ -15,7 +15,7 @@ description: Relire du code de Kerane avant un commit, un merge ou une mise en p
 
 ## Grille
 
-**Sécurité et accès (bloquant)**
+**Sécurité et accès (bloquant)** : grille détaillée dans le skill `secu` (`references/acces.md`, `attaques.md`)
 - Chaque fonction publique : `args` validés, garde d'accès (`requireUser`, `requireAccount` sur le **bon** `accountId`, celui de la ressource chargée, pas celui envoyé par le client).
 - Fonctions de `convex/admin/` : `requireAdmin` ou `requireSuperAdmin`. Droits admin jamais basés sur un e-mail non vérifié.
 - Aucun montant, rôle, plan ou `userId` de confiance venant du client.

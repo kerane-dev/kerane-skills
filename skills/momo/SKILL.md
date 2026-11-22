@@ -39,10 +39,10 @@ Après la pose : `pnpm check`, puis **`pnpm sync-api`** pour que le frontend voi
 
 ## Le flux
 
-1. `payments.create` (client) : `requireAccount`, **montant calculé par `priceFor()`** depuis les plans validés, paiement `pending`, planification de `initiate`.
+1. `payments.create` (client) : `requireAccount`, **`rateLimit("payment")`** (5 demandes par 10 min et par compte), **montant calculé par `priceFor()`** depuis les plans validés, paiement `pending`, planification de `initiate`.
 2. `initiate` (action interne) : push USSD via l'agrégateur, stocke `providerRef`.
 3. L'écran s'abonne à `payments.status` : « Validez le paiement sur votre téléphone avec votre code PIN » + compte à rebours, puis succès ou échec **automatiquement** (temps réel Convex).
-4. Webhook → `fromWebhook` → `settlePayment` **idempotent** : un callback en double ne fait rien, l'abonnement est prolongé depuis la fin actuelle s'il est encore actif.
+4. Webhook rejeté (mauvais secret) → 401 + `payment.webhook_rejected` dans le journal de sécurité. Webhook valide → `fromWebhook` → `settlePayment` **idempotent** (succès journalisé `payment.success`) : un callback en double ne fait rien, l'abonnement est prolongé depuis la fin actuelle s'il est encore actif.
 5. Cron toutes les 5 min : vérifie les paiements bloqués auprès de l'agrégateur, expire les trop vieux.
 
 **Jamais** activer un plan depuis la page de retour ou une info envoyée par le client.

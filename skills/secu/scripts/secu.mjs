@@ -89,6 +89,9 @@ for (const f of convexFiles) {
       add("warn", f, line, "no-auth", `${label} est publique sans garde d'accès (requireUser, requireAccount, requireAdmin...). Si c'est voulu (données publiques), ajoute // secu-ok: public sur la ligne de déclaration.`);
     if (/action$/i.test(kind) && /ctx\.db\./.test(body)) add("error", f, line, "db-in-action", `${label} : ctx.db n'existe pas dans une action. Passe par ctx.runQuery / ctx.runMutation.`);
     if (/(query|mutation)$/i.test(kind) && /\bfetch\s*\(/.test(body)) add("error", f, line, "fetch-in-query", `${label} : fetch interdit dans une query/mutation. Utilise une action.`);
+    if (isPublic && kind === "mutation" && /(payment|pay|sms|otp|invite|message|email|send|signup|register|verify)/i.test(name || f) && !/rateLimit\s*\(/.test(body))
+      add("warn", f, line, "no-rate-limit", `${label} : mutation sensible sans rateLimit(ctx, ...). Risque de spam ou d'abus.`);
+    if (/action$/i.test(kind) && /fetch\s*\(\s*(args|url|input|body)\b/.test(body)) add("warn", f, line, "ssrf", `${label} : fetch vers une URL fournie par le client. Valide l'hôte (liste autorisée).`);
     if (isPublic && kind === "mutation" && /args\s*:\s*\{[^}]*\b(amount|price|montant|prix)\s*:/.test(body))
       add("warn", f, line, "client-amount", `${label} reçoit un montant du client. Le prix doit être calculé côté serveur (convex/lib/plans.ts, skill tarifgabon).`);
   });
@@ -96,10 +99,21 @@ for (const f of convexFiles) {
   const lines = src.split("\n");
   lines.forEach((l, i) => {
     if (/secu-ok/.test(l)) return;
+    if (/Math\.random\(\)/.test(l)) add("warn", f, i + 1, "weak-random", "Math.random() : pour un token, une référence ou un code, utilise crypto.randomUUID() / crypto.getRandomValues().");
+    if (/console\.(log|info|warn|error)\([^)]*\b(password|token|secret|identity|otp|code)\b/i.test(l)) add("warn", f, i + 1, "log-sensitive", "Log qui semble contenir une donnée sensible : masque-la (mask()) ou retire-la.");
     if (/ctx\.db\.query\([^)]*\)\s*\.filter\(/.test(l) || (/^\s*\.filter\(/.test(l) && /ctx\.db\.query/.test(lines.slice(Math.max(0, i - 3), i).join("")))) {
       add("warn", f, i + 1, "filter-no-index", "ctx.db.query(...).filter() : crée un index et utilise .withIndex().");
     }
     if (/\.collect\(\)/.test(l)) add("info", f, i + 1, "collect", ".collect() : OK si la liste est bornée, sinon .paginate() ou .take(n).");
+  });
+}
+
+// ── 3b. Code dangereux (partout) ──────────────────────────────────
+for (const f of files.filter((f) => /\.(m?[jt]sx?)$/.test(f) && f !== "scripts/secu.mjs")) {
+  read(f).split("\n").forEach((l, i) => {
+    if (/secu-ok/.test(l)) return;
+    if (/\beval\s*\(|new\s+Function\s*\(/.test(l)) add("error", f, i + 1, "eval", "eval / new Function : exécution de code arbitraire.");
+    if (/(window\.)?location(\.href)?\s*=\s*[^;]*(searchParams|params|query|redirect|next)\b/.test(l)) add("warn", f, i + 1, "open-redirect", "Redirection vers une URL venant de l'URL : n'accepte que des chemins internes (commençant par /).");
   });
 }
 

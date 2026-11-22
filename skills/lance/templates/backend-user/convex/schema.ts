@@ -3,8 +3,11 @@
 // Toute table métier porte un accountId (= userId) indexé.
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { securityTables } from "./lib/security-tables";
 
 export default defineSchema({
+  ...securityTables,
+
   admins: defineTable({
     email: v.string(),
     addedBy: v.string(),

@@ -5,6 +5,8 @@ import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { v, ConvexError } from "convex/values";
 import { requireAccount } from "./lib/account";
+import { rateLimit } from "./lib/rate-limit";
+import { logSecurityEvent } from "./lib/security-log";
 import { getPlan, priceFor, extendPeriod } from "./lib/plans";
 import { cycleValidator, operatorValidator } from "./lib/momo-tables";
 import { getProvider } from "./payments/provider";
@@ -24,10 +26,11 @@ export const create = mutation({
   args: { accountId: v.string(), planId: v.string(), cycle: cycleValidator, phone: v.string(), operator: operatorValidator },
   handler: async (ctx, { accountId, planId, cycle, phone, operator }) => {
     await requireAccount(ctx, accountId); // modèle org : ajouter ["owner", "admin"] pour limiter qui paie
+    await rateLimit(ctx, "payment", accountId);
     const amount = priceFor(planId, cycle);
     if (amount <= 0) throw new ConvexError("Ce plan ne se paie pas");
 
-    const reference = `PAY-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
+    const reference = `PAY-${crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase()}`;
     const paymentId = await ctx.db.insert("payments", {
       accountId, planId, cycle, amount, operator, reference,
       phone: normalizePhone(phone),

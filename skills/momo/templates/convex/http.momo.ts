@@ -12,7 +12,10 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const provider = getProvider();
     const event = await provider.parseWebhook(req);
-    if (!event) return new Response("unauthorized", { status: 401 });
+    if (!event) {
+      await ctx.runMutation(internal.security.log, { type: "payment.webhook_rejected", details: provider.name });
+      return new Response("unauthorized", { status: 401 });
+    }
     await ctx.runMutation(internal.payments.fromWebhook, { provider: provider.name, ...event });
     return new Response("ok", { status: 200 });
   }),

@@ -48,6 +48,10 @@ if (backend) {
 } else {
   const api = fs.existsSync("src/convex/api.ts") ? fs.readFileSync("src/convex/api.ts", "utf8") : "";
   /Généré par pnpm sync-api/.test(api) ? ok("src/convex/api.ts synchronisé") : ko("src/convex/api.ts jamais synchronisé : pnpm sync-api dans le backend");
+  const vj = fs.existsSync("vercel.json") ? fs.readFileSync("vercel.json", "utf8") : "";
+  if (/"Content-Security-Policy"/.test(vj)) ok("CSP active");
+  else if (/Content-Security-Policy-Report-Only/.test(vj)) warn("CSP encore en mode rapport : teste puis active-la (skill secu, attaques.md)");
+  else ko("aucune CSP dans vercel.json");
 }
 
 console.log(blocking ? `\n⛔ ${blocking} point(s) bloquant(s). Pas de mise en prod.` : "\n✅ Prêt : git push.");

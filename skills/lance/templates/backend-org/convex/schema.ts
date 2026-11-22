@@ -3,10 +3,13 @@
 // Toute table métier porte un accountId (= id de l'organisation) indexé.
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { securityTables } from "./lib/security-tables";
 
 export const roleValidator = v.union(v.literal("owner"), v.literal("admin"), v.literal("member"));
 
 export default defineSchema({
+  ...securityTables,
+
   admins: defineTable({
     email: v.string(),
     addedBy: v.string(),

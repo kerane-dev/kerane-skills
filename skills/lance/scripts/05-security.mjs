@@ -17,7 +17,7 @@ for (const [key, dir] of Object.entries(repos(parent))) {
   // .gitignore
   const gi = path.join(dir, ".gitignore");
   let content = fs.existsSync(gi) ? fs.readFileSync(gi, "utf8") : "";
-  const needed = ["node_modules", ".env", ".env.*", "!.env.example", ".env.local", "*.pem", ".vercel", "*.kerane"];
+  const needed = ["node_modules", ".env", ".env.*", "!.env.example", ".env.local", "*.pem", "*.key", ".vercel", "*.kerane", "backups/"];
   const missing = needed.filter((l) => !content.split(/\r?\n/).includes(l));
   if (missing.length) {
     content += (content && !content.endsWith("\n") ? "\n" : "") + "\n# kerane\n" + missing.join("\n") + "\n";

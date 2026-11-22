@@ -1,70 +1,90 @@
 ---
 name: secu
-description: Auditer la sécurité d'un projet de Kerane (secrets, fichiers .env, fonctions Convex sans validation ou sans contrôle d'accès, secrets exposés au front) et corriger les problèmes trouvés.
+description: Sécurité complète des SaaS de Kerane (backend Convex, frontend, admin) : contrôle d'accès, attaques et abus, limitation des requêtes, auth renforcée, données personnelles, secrets, scans automatiques, journal de sécurité, sauvegardes, incidents, IA, audit avant mise en ligne. Utiliser dès qu'un code touche à l'accès, l'argent, les données ou l'auth, à chaque relecture, avant chaque mise en prod, et pour tout incident.
 ---
 
-# secu : audit de sécurité
+# secu : sécurité complète
 
-## Lancer l'audit
+La sécurité n'est pas une étape à la fin : Claude l'applique **dès qu'il le faut**, sans attendre qu'on le demande.
 
-Dans chacun des 3 dépôts créés avec `lance`, le script est déjà dans `scripts/secu.mjs` :
+## Quand intervenir
+
+| Moment | Ce que fait Claude |
+|--------|-------------------|
+| **En écrivant du code** qui touche à l'accès, l'argent, l'auth, les fichiers, les messages, les données personnelles, l'IA | Applique la fiche concernée (tableau ci-dessous) **pendant** l'écriture |
+| **À chaque commit** | Le hook bloque : `secu.mjs`, 200 lignes, design. Ne jamais contourner |
+| **À chaque push** | CI `security.yml` : secrets dans tout l'historique (gitleaks), dépendances vulnérables, audit |
+| **Chaque semaine** | Dependabot propose les mises à jour de sécurité ; CI de sécurité planifiée le lundi |
+| **Avant une mise en prod** | Audit complet : `references/audit-prod.md` |
+| **Une fois par mois** sur un projet en ligne | Audit allégé + sauvegarde + revue du journal de sécurité |
+| **Incident** (clé exposée, fuite, comportement suspect) | `references/incidents.md`, immédiatement |
+
+## Les fiches (lire celle qui correspond à la tâche)
+
+| Fiche | Couvre |
+|-------|--------|
+| `references/acces.md` | Contrôle d'accès, isolation des comptes, admin, IDOR, données renvoyées |
+| `references/attaques.md` | Limitation des requêtes, bruteforce, spam, injections, XSS, CSRF, SSRF, redirections, fichiers envoyés, CSP, webhooks, erreurs |
+| `references/auth.md` | Better Auth renforcé : mots de passe, vérification d'e-mail, 2FA, sessions, OAuth, téléphone |
+| `references/donnees.md` | Données personnelles, loi gabonaise, minimisation, chiffrement, suppression, export |
+| `references/secrets-et-chaine.md` | Secrets, dépendances, chaîne d'approvisionnement, CI de sécurité, Dependabot, configuration |
+| `references/incidents.md` | Journal de sécurité, alertes, sauvegardes, plan d'incident, rotation des clés |
+| `references/ia.md` | Fonctionnalités IA : injection de prompt, fuite de données, coûts, sorties dangereuses |
+| `references/audit-prod.md` | Grille complète avant mise en ligne (OWASP Top 10:2025) et format du rapport |
+
+## Déjà en place dans chaque projet créé par `lance`
+
+- **Gardes d'accès** : `requireUser`, `requireAccount`, `requireAdmin`, `requireSuperAdmin` ; admin uniquement avec e-mail vérifié.
+- **Limitation des requêtes** : `rateLimit(ctx, "payment" | "message" | "invite" | "adminWrite" | "sensitive", key)` (`convex/lib/rate-limit.ts`), testée.
+- **Journal de sécurité** : `logSecurityEvent()` + `mask()` (`convex/lib/security-log.ts`), lecture admin `api.security.events`, purge quotidienne à 90 jours.
+- **En-têtes** (frontend et admin) : HSTS, nosniff, anti-iframe, Referrer-Policy, Permissions-Policy, COOP, CORP, **CSP en mode rapport** (`vercel.json`).
+- **Secrets** : `.gitignore` (`.env*`, `*.pem`, `*.key`, `backups/`), secrets dans `convex env`, hook pre-commit.
+- **CI** : `ci.yml` (check) + `security.yml` (gitleaks sur tout l'historique, `pnpm audit`, `secu.mjs`, à chaque push et chaque lundi) + `dependabot.yml`.
+
+## Outils
 
 ```
-pnpm secu
+pnpm secu                                            # audit statique du dépôt
+node ${CLAUDE_SKILL_DIR}/scripts/secu.mjs --staged   # fichiers indexés (hook)
+node ${CLAUDE_SKILL_DIR}/scripts/backup.mjs          # sauvegarde Convex prod dans backups/ (backend)
+pnpm audit --prod                                    # dépendances vulnérables
 ```
 
-Sinon, depuis la racine du projet :
-
-```
-node ${CLAUDE_SKILL_DIR}/scripts/secu.mjs
-```
-
-Options : `--staged` (fichiers indexés seulement, utilisé par le hook pre-commit), `--json` (rapport machine).
-
-Sortie en erreur (code 1) s'il reste au moins une **erreur**. Les **avertissements** doivent être traités ou justifiés.
-
-## Ce que l'audit vérifie
+### Règles de `secu.mjs`
 
 | Règle | Niveau | Problème |
 |-------|--------|----------|
-| `env-tracked` | erreur | un `.env` est versionné |
-| `secret` | erreur | clé ou token en dur (Stripe, GitHub, Groq, OpenAI, AWS, clé privée, CONVEX_DEPLOY_KEY…) |
-| `no-args` | erreur | fonction Convex sans validateur `args` |
-| `db-in-action` | erreur | `ctx.db` utilisé dans une action |
+| `env-tracked` | erreur | `.env` versionné |
+| `secret` | erreur | clé ou token en dur |
+| `no-args` | erreur | fonction Convex sans validateur |
+| `db-in-action` | erreur | `ctx.db` dans une action |
 | `fetch-in-query` | erreur | `fetch` dans une query ou une mutation |
-| `public-secret` | erreur | variable `VITE_*SECRET/TOKEN/PASSWORD*` exposée au navigateur |
-| `no-auth` | avert. | fonction publique sans garde (`requireUser`, `requireAccount`, `requireAdmin`, `requireSuperAdmin`) |
-| `client-amount` | avert. | mutation publique qui reçoit un montant du client |
-| `filter-no-index` | avert. | `ctx.db.query(...).filter()` au lieu d'un index |
+| `public-secret` | erreur | secret dans une variable `VITE_` |
+| `eval` | erreur | `eval` / `new Function` |
+| `no-auth` | avert. | fonction publique sans garde d'accès |
+| `no-rate-limit` | avert. | mutation sensible (paiement, message, invitation, inscription…) sans `rateLimit` |
+| `client-amount` | avert. | montant reçu du client |
+| `ssrf` | avert. | `fetch` vers une URL fournie par le client |
+| `open-redirect` | avert. | redirection vers une URL venant des paramètres |
+| `weak-random` | avert. | `Math.random()` dans le backend |
+| `log-sensitive` | avert. | log contenant une donnée sensible |
+| `filter-no-index` | avert. | `.filter()` au lieu d'un index |
 | `xss` | avert. | `dangerouslySetInnerHTML` |
 | `collect` | info | `.collect()` à vérifier |
 
-Exception justifiée : commentaire `// secu-ok: <raison>` sur la ligne concernée. Toujours écrire la raison.
+Exception justifiée : `// secu-ok: <raison>` sur la ligne. Toujours écrire la raison.
 
-## Corriger
+L'audit est statique : il ne remplace ni la relecture (`references/acces.md`) ni l'audit avant mise en ligne.
 
-1. Lancer l'audit, lire le rapport.
-2. Corriger les erreurs une par une, selon le skill `convex`.
-3. **Secret trouvé dans le code ou dans un commit** : le retirer ne suffit pas. Il faut **révoquer et régénérer la clé** chez le fournisseur, puis la mettre dans `pnpm exec convex env set`. Prévenir Kerane clairement.
-4. `.env` versionné : `git rm --cached .env`, vérifier `.gitignore`, régénérer les secrets qu'il contenait.
-5. Relancer jusqu'à 0 erreur.
+## Règles d'or
 
-## Ce que l'audit ne voit pas (à vérifier à la main)
+1. **Le serveur décide** : accès, prix, rôles, limites. L'interface n'est qu'un affichage.
+2. **Refuser par défaut** : une fonction est interne tant qu'elle n'a pas besoin d'être publique.
+3. **Un secret exposé est un secret perdu** : le révoquer et le régénérer, même s'il a été supprimé du code.
+4. **Moins de données = moins de risque** : ne collecter que ce qui sert.
+5. **Tout ce qui est sensible laisse une trace** dans le journal, sans donnée personnelle en clair.
+6. **Signaler clairement à Kerane** toute faille trouvée, avec sa gravité et la correction, même hors du périmètre demandé.
 
-L'audit est statique et ne remplace pas la relecture. Vérifier aussi :
-- l'autorisation **par ressource** (une garde présente mais sur le mauvais `accountId`) ;
-- les fonctions `convex/admin/` sans `requireAdmin` ;
-- les droits admin qui reposeraient sur un e-mail non vérifié ;
-- les fonctions internes appelées depuis un webhook dont le secret n'est pas vérifié ;
-- les données renvoyées en trop par une query ;
-- les limites de plan contournables ;
-- les dépendances vulnérables : `pnpm audit --prod`.
+## Mettre à jour l'outillage
 
-## Mettre l'audit à jour
-
-Le script source vit dans ce skill. Après l'avoir amélioré, le recopier dans les 3 dépôts de chaque projet (`scripts/secu.mjs`).
-
-## Contrôles voisins
-
-- `pnpm lines` : aucun fichier de plus de 200 lignes (skill `saas`).
-- `pnpm design` (frontend et admin) : règles du skill `webstyle`.
+Les scripts sources vivent dans ce skill. Après amélioration, les recopier dans les 3 dépôts des projets existants (`scripts/secu.mjs`).

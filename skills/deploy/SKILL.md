@@ -21,7 +21,9 @@ node ${CLAUDE_SKILL_DIR}/scripts/predeploy.mjs
 
 - **Partout** : branche `main`, arbre Git propre et à jour, `pnpm check` (typecheck, 200 lignes, sécurité, design, tests), `pnpm audit --prod`.
 - **Backend** : CI qui déploie Convex, variables Convex prod (`BETTER_AUTH_SECRET`, `SITE_URL`, `ADMIN_URL`, `SUPER_ADMIN_EMAILS`, et `MOMO_*` si paiements), plans présents si paiements actifs.
-- **Frontend / admin** : build, `src/convex/api.ts` synchronisé.
+- **Frontend / admin** : build, `src/convex/api.ts` synchronisé, CSP (avertit tant qu'elle est en mode rapport).
+
+Avant la **première** mise en prod, et pour tout changement qui touche à l'accès, l'auth, l'argent ou les données : audit complet du skill `secu` (`references/audit-prod.md`). Sauvegarde Convex avant toute migration de schéma (`secu/scripts/backup.mjs`).
 
 S'il échoue : corriger, ne jamais forcer.
 
