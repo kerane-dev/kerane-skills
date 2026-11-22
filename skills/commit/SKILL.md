@@ -63,4 +63,3 @@ gh pr create --fill
 
 Avant de fusionner : skill `review`.
 
-> Choix par défaut, pas encore confirmés par Kerane : commits en anglais, et passage aux branches dès les premiers utilisateurs.
